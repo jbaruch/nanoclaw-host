@@ -22,8 +22,8 @@ with or without the orchestrator's `[ERR]` prefix. Version 1 requires
 `schema_version:1` and exactly one payload: `generation`, a distinct
 `before` and `after` pair, or `generations` with 1–16 fingerprints.
 Fingerprints are lowercase 64-character hexadecimal strings. The runner
-validates shape only. Optional `source` is `linkedin`, `notion`,
-`managed-mail` or `managed-chat`. An absent source adds no per-source count.
+validates shape only. Optional `source` is the producer's source identifier. An absent source adds
+no per-source count.
 Unversioned marked records are unsupported legacy version 0. Unknown
 versions or malformed marked records make correlation unavailable. Unmarked
 lines are ignored.
