@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.33 — 2026-11-30
+
+- Document source identifiers without deployment-specific examples
+
 ## 0.6.32 — 2026-11-28
 
 - docs(plugins): define retained staging verification handoff (#150)
