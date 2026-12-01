@@ -34,3 +34,5 @@ The script:
 - Does NOT unregister the group
 
 If no container is running, the script exits cleanly.
+
+Finish here.
