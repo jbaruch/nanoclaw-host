@@ -8,14 +8,14 @@ permissions: {}
 
 concurrency:
   group: host-publish
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   publish:
     permissions:
       id-token: write
       contents: write
-    uses: jbaruch/coding-policy/.github/workflows/publish-plugin.yml@edb984e4b62e4b86d1022969d799320d2c8f6bea
+    uses: jbaruch/coding-policy/.github/workflows/publish-plugin.yml@edb984e4b62e4b86d1022969d799320d2c8f6bea # main
     secrets:
       TESSL_TOKEN: ${{ secrets.TESSL_TOKEN }}
     with:
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: jbaruch/agentic-context-registry
-          # Match the publisher pin in coding-policy's publish.yml.
+          # On each Coding Policy publisher update, review and match its ACR source pin.
           ref: 7ddd0254d2cb9a1e1a3c0558a7409f677e9d7ef4
           path: .test-dependencies/acr
           persist-credentials: false
@@ -45,7 +45,7 @@ jobs:
       - name: Build pinned ACR publisher
         working-directory: .test-dependencies/acr
         run: go build -o "$RUNNER_TEMP/acr" ./cmd/acr
-      - uses: jbaruch/coding-policy/.github/actions/publish-acr@edb984e4b62e4b86d1022969d799320d2c8f6bea
+      - uses: jbaruch/coding-policy/.github/actions/publish-acr@edb984e4b62e4b86d1022969d799320d2c8f6bea # main
         env:
           GH_TOKEN: ${{ github.token }}
         with:
