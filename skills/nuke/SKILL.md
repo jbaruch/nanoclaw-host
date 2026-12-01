@@ -18,6 +18,8 @@ If the user provides a group name, run this read-only query in the deployment ch
 sqlite3 -readonly store/messages.db 'SELECT jid, name FROM registered_groups;'
 ```
 
+Run the private NanoClaw checkout’s `scripts/nuke-container.sh` from that checkout root. The script is supplied by that checkout, not this skill package.
+
 ```bash
 ./scripts/nuke-container.sh <chat-jid>
 ```

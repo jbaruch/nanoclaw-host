@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.36 — 2026-12-01
+
+- Keep full Host contracts available as references without overfilling the shared agent instructions.
+
 ## 0.6.35 — 2026-12-01
 
 - Publish NanoClaw Host through ACR alongside the legacy Tessl package.

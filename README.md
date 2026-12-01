@@ -41,6 +41,10 @@ NanoClaw runtime or neighboring plugin migration is part of Host publication.
 
 ## Rules
 
+Some rule entry points point to the full contract under
+`skills/host-contracts/references/rules/`. Read the linked contract before
+acting. Both packages ship the same contract files.
+
 | Rule | Summary |
 |------|---------|
 | [sessionize-rendered-capture](rules/sessionize-rendered-capture.md) | Fixed no-argument, read-only My Events capture through the validated existing private browser; installed-provider lookup and bounded output contract. |
