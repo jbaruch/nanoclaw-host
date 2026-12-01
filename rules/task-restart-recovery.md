@@ -5,4 +5,6 @@ applyTo: "src/db-task-occurrences.ts, src/task-occurrence-writes.ts, src/task-sc
 
 # Task Restart Recovery
 
-Before acting on this rule, read the complete contract at `skills/host-contracts/references/rules/task-restart-recovery.md` (relative to the installed NanoClaw Host package root unless already realized as a project path).
+## Required Read
+
+Read `skills/host-contracts/references/rules/task-restart-recovery.md` before acting. If unavailable, stop.

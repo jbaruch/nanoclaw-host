@@ -6,4 +6,6 @@ applyTo: "src/group-snapshots*, src/volume-mounts.ts, src/host-notice-ipc.ts, sr
 
 # Group IPC Snapshots
 
-Before acting on this rule, read the complete contract at `skills/host-contracts/references/rules/group-ipc-snapshots.md` (relative to the installed NanoClaw Host package root unless already realized as a project path).
+## Required Read
+
+Read `skills/host-contracts/references/rules/group-ipc-snapshots.md` before acting. If unavailable, stop.

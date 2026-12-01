@@ -6,4 +6,6 @@ meetingChatContextContract: meeting-chat-context-host-v1
 
 # Meeting Chat Context
 
-Before acting on this rule, read the complete contract at `skills/host-contracts/references/rules/meeting-chat-context.md` (relative to the installed NanoClaw Host package root unless already realized as a project path).
+## Required Read
+
+Read `skills/host-contracts/references/rules/meeting-chat-context.md` before acting. If unavailable, stop.

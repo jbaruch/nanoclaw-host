@@ -5,4 +5,6 @@ applyTo: "src/db-task-occurrences.ts, src/task-scheduler.ts, src/state-migration
 
 # Run Ledger Contract
 
-Before acting on this rule, read the complete contract at `skills/host-contracts/references/rules/run-ledger-contract.md` (relative to the installed NanoClaw Host package root unless already realized as a project path).
+## Required Read
+
+Read `skills/host-contracts/references/rules/run-ledger-contract.md` before acting. If unavailable, stop.

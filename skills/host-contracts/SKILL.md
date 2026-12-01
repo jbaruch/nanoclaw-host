@@ -16,16 +16,15 @@ Process steps in order. Do not skip ahead.
 
 ## Step 1 — Read the Applicable Contract
 
-Read the full `skills/host-contracts/references/<rule-name>.md` cited by each
-triggering `rules/<rule-name>.md` before the affected action. Resolve paths
-within this installed plugin, or this repository when maintaining it. Each
-reference retains the complete binding procedure and all exception conditions.
-Load another reference only when its own trigger applies. Missing or unreadable
-content stops the affected action until the plugin is repaired.
+Read the exact reference named by the triggering rule before the affected
+action. References live at `skills/host-contracts/references/<rule-name>.md`
+or `skills/host-contracts/references/rules/<rule-name>.md`. Resolve the indicated
+path within this installed plugin, or this repository when maintaining it.
+A path rewritten by ACR is relative to the consumer project. Missing or
+unreadable content stops the affected action until the plugin is repaired.
 
 For browser persistence, native agent validation or relay CI, read the full
-[browser profile contract](references/browser-profile-storage.md) required by
-[Browser Profile Storage](../../rules/browser-profile-storage.md).
+[browser profile contract](references/browser-profile-storage.md).
 
 For private viewer enrollment or access, read the full reference required by
 `rules/browser-tailnet-viewer.md`:

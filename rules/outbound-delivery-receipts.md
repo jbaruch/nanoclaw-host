@@ -5,4 +5,6 @@ applyTo: "src/ipc-handlers/messages.ts, src/channels/telegram*, src/conference-f
 
 # Outbound Delivery Receipts
 
-Before acting on this rule, read the complete contract at `skills/host-contracts/references/rules/outbound-delivery-receipts.md` (relative to the installed NanoClaw Host package root unless already realized as a project path).
+## Required Read
+
+Read `skills/host-contracts/references/rules/outbound-delivery-receipts.md` before acting. If unavailable, stop.

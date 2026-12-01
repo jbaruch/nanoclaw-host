@@ -5,6 +5,8 @@ applyTo: "container/browser-viewer/**, setup/browser-tailnet-viewer*, scripts/br
 
 # Browser Tailnet Viewer
 
-Before acting on this rule, read the complete contract at `skills/host-contracts/references/rules/browser-tailnet-viewer.md` (relative to the installed NanoClaw Host package root unless already realized as a project path).
+## Required Read
+
+Read `skills/host-contracts/references/rules/browser-tailnet-viewer.md` before acting. If unavailable, stop.
 
 Keep the viewer off until the owner-device TCP 443-only policy is verified. Never enable Funnel or publish CDP. Stop the affected action if the full contract cannot be read.

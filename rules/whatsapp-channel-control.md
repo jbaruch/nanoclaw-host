@@ -5,4 +5,6 @@ applyTo: "src/channels/whatsapp*, src/whatsapp-*, src/ipc-handlers/whatsapp*, co
 
 # WhatsApp Channel Control
 
-Before acting on this rule, read the complete contract at `skills/host-contracts/references/rules/whatsapp-channel-control.md` (relative to the installed NanoClaw Host package root unless already realized as a project path).
+## Required Read
+
+Read `skills/host-contracts/references/rules/whatsapp-channel-control.md` before acting. If unavailable, stop.

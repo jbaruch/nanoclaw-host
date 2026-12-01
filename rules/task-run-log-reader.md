@@ -5,4 +5,6 @@ applyTo: "skills/heartbeat/scripts/heartbeat-checks.py, skills/check-calendar/sc
 
 # Task Run Log Reader
 
-Before acting on this rule, read the complete contract at `skills/host-contracts/references/rules/task-run-log-reader.md` (relative to the installed NanoClaw Host package root unless already realized as a project path).
+## Required Read
+
+Read `skills/host-contracts/references/rules/task-run-log-reader.md` before acting. If unavailable, stop.

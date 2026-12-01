@@ -5,4 +5,6 @@ applyTo: "src/usage-log.ts, src/usage-retention.ts, src/subscription-limits.ts, 
 
 # Usage Log Reader
 
-Before acting on this rule, read the complete contract at `skills/host-contracts/references/rules/usage-log-reader.md` (relative to the installed NanoClaw Host package root unless already realized as a project path).
+## Required Read
+
+Read `skills/host-contracts/references/rules/usage-log-reader.md` before acting. If unavailable, stop.

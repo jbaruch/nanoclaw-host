@@ -9,7 +9,7 @@ Skills and rules for the NanoClaw host agent (Claude Code on Mac). Plugin promot
 For a new Host-side ACR consumer, install the immutable GitHub release:
 
 ```sh
-acr install github:jbaruch/nanoclaw-host@v0.6.35 --agent claude-code --non-interactive
+acr install github:jbaruch/nanoclaw-host@v0.6.36 --agent claude-code --non-interactive
 ```
 
 That command requires the release to be visible first. Existing NanoClaw
@@ -43,7 +43,9 @@ NanoClaw runtime or neighboring plugin migration is part of Host publication.
 
 Some rule entry points point to the full contract under
 `skills/host-contracts/references/rules/`. Read the linked contract before
-acting. Both packages ship the same contract files.
+acting. Both packages ship the same contract files. With ACR and Tessl on
+`PATH`, run `python3 tests/check-host-rule-delivery.py` to verify the installed
+references in both packages.
 
 | Rule | Summary |
 |------|---------|

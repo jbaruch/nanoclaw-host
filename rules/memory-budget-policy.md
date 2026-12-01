@@ -5,4 +5,6 @@ applyTo: "src/memory-budget*, container/shared/memory-budget-*, skills/memory-di
 
 # Memory Budget Policy
 
-Before acting on this rule, read the complete contract at `skills/host-contracts/references/rules/memory-budget-policy.md` (relative to the installed NanoClaw Host package root unless already realized as a project path).
+## Required Read
+
+Read `skills/host-contracts/references/rules/memory-budget-policy.md` before acting. If unavailable, stop.

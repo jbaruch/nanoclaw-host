@@ -5,4 +5,6 @@ applyTo: "skills/social/scripts/social.py — when reading messages or registere
 
 # Social Chat Table Reader
 
-Before acting on this rule, read the complete contract at `skills/host-contracts/references/rules/social-chat-table-reader.md` (relative to the installed NanoClaw Host package root unless already realized as a project path).
+## Required Read
+
+Read `skills/host-contracts/references/rules/social-chat-table-reader.md` before acting. If unavailable, stop.
