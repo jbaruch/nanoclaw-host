@@ -30,8 +30,9 @@ Audit fires conditionally on artifact type. Skills get cadence + state-plane + i
 
 **Skill artifact — cadence axis** — read `<SOURCE_PATH>/SKILL.md` frontmatter:
 - Apply `rules/scheduled-task-gate.md` before approving a cadence-driven migration.
-- `cadence:` present? `script:` present? Both required for cadence-driven; both absent for user-driven-only
-- Mismatch (one present, other absent) blocks the migration — fix in source before extracting
+- For recurring work, require `cadence`, an explicit `agentModel`, and the required `script`. Accept a missing `script` only under the reviewed source pass exception. User-driven-only skills omit cadence frontmatter.
+- Resolve missing required fields in the source before extracting.
+- If enabling the target in Step 5 would overlap a reader covered by the reviewed source pass exception, stop before Step 4. Use a coordinated cutover that retires the old reader before activation. The default extraction sequence applies only when Step 5 cannot activate an overlapping reader.
 - Two cadence claims (docstring + frontmatter, or two scripts sharing one SKILL.md) signal a split candidate — extract as two separate skills
 
 **Skill artifact — state-plane couplings** — grep `<SOURCE_PATH>` for `/workspace/state/` and `/workspace/group/`:
