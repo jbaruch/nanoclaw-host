@@ -20,11 +20,9 @@ with tempfile.TemporaryDirectory() as directory:
     consumer.mkdir()
     env = dict(os.environ, ACR_STATE_DIR=str(tmp / "acr-state"))
     run("acr", "install", str(ROOT), "--project", str(consumer),
-        "--agent", "codex", "--agent", "antigravity", "--non-interactive", env=env)
-    with (consumer / "agents.yaml").open("a") as config:
-        config.write("\nsharedSkills: true\n")
+        "--agent", "claude-code", "--non-interactive", env=env)
     run("acr", "realize", "--project", str(consumer), env=env)
-    instructions = (consumer / "AGENTS.md").read_text()
+    instructions = (consumer / "CLAUDE.md").read_text()
 
     legacy = tmp / "legacy"
     legacy.mkdir()
@@ -34,21 +32,25 @@ with tempfile.TemporaryDirectory() as directory:
         cwd=legacy, check=True,
     )
     package = legacy / ".tessl/plugins/jbaruch/nanoclaw-host"
+    native = Path(".claude/skills/acr__jbaruch__nanoclaw-host__host-contracts/references")
+    pending = [(path.relative_to(ROOT), instructions)
+               for path in sorted((ROOT / "rules").glob("*.md"))]
+    seen = set()
     checked = 0
-    for router in sorted((ROOT / "rules").glob("*.md")):
-        text = router.read_text()
-        for relative in sorted(set(re.findall(r"`(skills/host-contracts/references/[\w./-]+\.md)`", text))):
-            tail = Path(relative).relative_to(REFS)
-            installed = re.search(
-                r"`((?:\.codex|\.agents)/skills/acr__jbaruch__nanoclaw-host__host-contracts/"
-                rf"references/{re.escape(tail.as_posix())})`",
-                instructions,
-            )
-            assert installed, (router, relative)
-            path = consumer / installed[1]
-            assert path.is_file() and not path.is_symlink() and path.read_text().strip(), path
-            for authored in (Path(relative), router.relative_to(ROOT)):
-                assert (package / authored).read_bytes() == (ROOT / authored).read_bytes(), authored
+    while pending:
+        authored, rendered = pending.pop()
+        if authored in seen:
+            continue
+        seen.add(authored)
+        text = (ROOT / authored).read_text()
+        assert (package / authored).read_text() == text, authored
+        for pointer in sorted(set(re.findall(r"`(skills/host-contracts/references/[\w./-]+\.md)`", text))):
+            relative = Path(pointer)
+            target = native / relative.relative_to(REFS)
+            assert f"`{target.as_posix()}`" in rendered, (authored, target)
+            path = consumer / target
+            assert path.is_file() and not path.is_symlink(), path
+            pending.append((relative, path.read_text()))
             checked += 1
     assert checked, "No rule references were exercised"
     print(f"Verified {checked} Host rule references in both installed packages.")

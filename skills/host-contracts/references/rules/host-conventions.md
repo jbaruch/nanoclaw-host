@@ -78,5 +78,5 @@ All scripts in `scripts/` source the consumer's checked-out `scripts/common.sh` 
 - Narrow exception for website sessions and saved website passwords in the dedicated private browser.
 - Preconditions are binding: read `skills/host-contracts/references/browser-profile-storage.md` before enabling authenticated persistence.
 - Narrow exception for native identity/ACME state of the private Tailscale noVNC viewer.
-- Preconditions are binding: read `rules/browser-tailnet-viewer.md` before relying on it.
+- Preconditions are binding: read `skills/host-contracts/references/browser-tailnet-viewer.md` before relying on it.
 - Every other credential lives in the vault
