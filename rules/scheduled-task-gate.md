@@ -10,7 +10,7 @@ applyTo: "**/* — when creating or reviewing scheduled tasks, including cadence
 - Apply when creating or reviewing scheduled tasks, including cadence skills, `scheduled_tasks` rows and one-shots.
 - Require an explicit, non-empty model for every task; never rely on the tier's default model.
 - Cadence `SKILL.md` frontmatter declares `agentModel` and a skill-relative precheck `script` alongside `cadence`, except for the reviewed source passes below.
-- Scheduling requests and `scheduled_tasks` rows declare `agent_model` and a precheck `script`.
+- Scheduling requests and `scheduled_tasks` rows declare `agent_model` and a precheck `script`. Only a registry row generated from a cadence covered by the reviewed source pass exception may have `script=null`.
 
 ## Wake Decision
 
