@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.34 — 2026-12-01
+
+- docs(cadence): allow reviewed model-driven source passes (#151)
+
 ## 0.6.33 — 2026-11-30
 
 - Document source identifiers without deployment-specific examples
