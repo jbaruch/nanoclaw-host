@@ -145,8 +145,8 @@ artifacts:
       path: rules/overlay-tile-authoring.md
       activation:
         mode: always
-    - id: persona-persist-direct-push
-      path: rules/persona-persist-direct-push.md
+    - id: persona-persist-reviewed
+      path: rules/persona-persist-reviewed.md
       activation:
         mode: always
     - id: post-merge-publish-watch
