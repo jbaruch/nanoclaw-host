@@ -27,10 +27,10 @@ applyTo: "**/* — when creating or reviewing scheduled tasks, including cadence
 
 ## Reviewed Model-Driven Source Passes
 
-A cadence skill may omit its precheck only when all of the following hold:
+Narrow exception for reviewed model-driven source cadences. A cadence skill may omit its precheck only when all of the following hold:
 
-- The owner explicitly approved this named cadence without a separate precheck in the associated change review. Record that approval with the change, along with the interval and explicit model.
-- The model pass itself reads the source and distinguishes a complete empty result from a failed or partial read.
-- The replacement retires any overlapping reader before activation. Verify that exactly one cadence owns the source after deployment.
+1. The owner explicitly approved this named cadence without a separate precheck in the associated change review. Record that approval with the change, along with the interval and explicit model.
+2. The model pass itself reads the source and distinguishes a complete empty result from a failed or partial read.
+3. The replacement retires any overlapping reader before activation. Verify that exactly one cadence owns the source after deployment.
 
 This exception applies only to the approved cadence skill. It does not waive the explicit model requirement or waive prechecks for other tasks.

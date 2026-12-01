@@ -5,10 +5,10 @@ Per-chat overlay tiles layer on the trust-tier baseline via `containerConfig.add
 ## Cadence frontmatter is mandatory
 
 - Apply `rules/scheduled-task-gate.md` for model declarations and pre-gate review.
-- Cadence-driven skills declare `cadence:` + `script:` in `SKILL.md` frontmatter
-- Both fields required — partial declaration silently produces no `scheduled_tasks` row
+- Declare `cadence`, `agentModel`, and the required skill-relative `script` in `SKILL.md`. Omit `script` only under the reviewed source pass exception.
+- The registry can materialize a cadence with `script=null`. Registration is not policy approval.
 - Validator surface lives in `jbaruch/nanoclaw` at `src/cadence-registry.ts`
-- One-shot overlays without recurring work omit both fields
+- Nonrecurring overlay skills omit cadence frontmatter. One-shot task requests follow the scheduled task rule.
 
 ## One cadence per SKILL.md
 
