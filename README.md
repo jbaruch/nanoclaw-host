@@ -9,7 +9,7 @@ Skills and rules for the NanoClaw host agent (Claude Code on Mac). Plugin promot
 For a new Host-side ACR consumer, install the immutable GitHub release:
 
 ```sh
-acr install github:jbaruch/nanoclaw-host@v0.6.35 --agent claude-code --non-interactive
+acr install github:jbaruch/nanoclaw-host@v0.6.36 --agent claude-code --non-interactive
 ```
 
 That command requires the release to be visible first. Existing NanoClaw
@@ -41,11 +41,17 @@ NanoClaw runtime or neighboring plugin migration is part of Host publication.
 
 ## Rules
 
+Some rule entry points point to the full contract under
+`skills/host-contracts/references/rules/`. Read the linked contract before
+acting. Both packages ship the same contract files. With ACR and Tessl on
+`PATH`, run `python3 tests/check-host-rule-delivery.py` to verify the installed
+references in both packages.
+
 | Rule | Summary |
 |------|---------|
 | [sessionize-rendered-capture](rules/sessionize-rendered-capture.md) | Fixed no-argument, read-only My Events capture through the validated existing private browser; installed-provider lookup and bounded output contract. |
 | [meeting-chat-context](rules/meeting-chat-context.md) | Actual-main registered-chat evidence, current native member identity, complete bounded context and installed-provider rollout. |
-| [agent-container-filter](rules/agent-container-filter.md) | Line-oriented contract for the root repository's agent-container filter and deploy consumers, including infrastructure exclusions and regression coverage. |
+| [agent-container-filter](rules/agent-container-filter.md) | Operating constraints for agent-container enumeration. The runtime owns the filter's output contract and regression tests. |
 | [task-run-log-reader](rules/task-run-log-reader.md) | Read-only `task_run_logs` contract for Admin heartbeat recovery and Calendar reminder repair |
 | [usage-log-reader](rules/usage-log-reader.md) | Runtime usage log owner, read-only consumers, and 90-day expiration |
 | [social-chat-table-reader](rules/social-chat-table-reader.md) | Read-only contract for the admin social skill's `messages` and `registered_groups` reads: owner, required columns, Main and owner checks, no initialize/migrate, missing data is actionable unavailable, never approval |
@@ -66,7 +72,7 @@ NanoClaw runtime or neighboring plugin migration is part of Host publication.
 | [nuke-semantics](rules/nuke-semantics.md) | Nuke a group = kill the running container only. Never delete registrations or group folders. |
 | [orchestrator-dep-refresh](rules/orchestrator-dep-refresh.md) | When an npm-from-GitHub dep in `Dockerfile.orchestrator` ships a new version, the default `./scripts/deploy.sh` does NOT pick it up because BuildKit caches `RUN npm install -g <GitHub-repo>` by Dockerfile string, not by GitHub state. Use `./scripts/deploy.sh --no-cache` and verify the resulting dep version against the running container. |
 | [overlay-tile-authoring](rules/overlay-tile-authoring.md) | Authoring contract for per-chat overlay tiles under `containerConfig.additionalTiles`: cadence frontmatter mandatory, one cadence per SKILL.md, reader-without-writer is a release blocker, live-runtime verification before shipped, cross-skill subprocess composition. |
-| [persona-persist-direct-push](rules/persona-persist-direct-push.md) | Authority for the content-only `persist_global_file` path: only `groups/global/SOUL.md` and `groups/global/SOUL-untrusted.md` direct-push to main. The gate in `src/git-persist.ts` sends mixed pending changes to a review branch and PR. |
+| [persona-persist-reviewed](rules/persona-persist-reviewed.md) | Owner-approved persona proposals through reviewed PRs, with exact-byte verification before recording an applied decision. |
 | [post-merge-publish-watch](rules/post-merge-publish-watch.md) | Every plugin-repo merge runs the `coding-policy: ci-safety` release contract through `skills/release` Step 7, never a hand-rolled watch. This plugin's specialization: pass the workflow FILE (`publish.yml`) as `resolve-publish-run.sh`'s `<workflow>` argument, never a display name. A run that can't be resolved is unresolved, never clean. |
 | [repo-chain](rules/repo-chain.md) | Pull upstream updates directly into private NanoClaw; require explicit GitHub targets and authorization for upstream contributions. |
 | [staging-diff-protocol](rules/staging-diff-protocol.md) | Before judging staging content: diff, read, reason, merge improvements, then decide. Stale = empty diff only. |

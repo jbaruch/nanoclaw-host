@@ -12,6 +12,8 @@ Process steps in order. Do not skip ahead.
 Lists what's pending on the deployment staging area.
 
 
+Run the private NanoClaw checkout’s `scripts/check-staging.sh` from that checkout root. The script is supplied by that checkout, not this skill package.
+
 ```bash
 ./scripts/check-staging.sh
 ```
