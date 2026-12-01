@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.35 — 2026-12-01
+
+- Publish NanoClaw Host through ACR alongside the legacy Tessl package.
+
 ## 0.6.34 — 2026-12-01
 
 - docs(cadence): allow reviewed model-driven source passes (#151)

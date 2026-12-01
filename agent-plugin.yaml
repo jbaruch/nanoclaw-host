@@ -1,0 +1,284 @@
+schemaVersion: 1
+name: jbaruch/nanoclaw-host
+version: 0.6.35
+description: Host rules and skills for NanoClaw deployment, image package inventories, private browser access, plugin promotion, staging and upstream updates.
+source:
+  repository: https://github.com/jbaruch/nanoclaw-host
+  tesslIdentity: jbaruch/nanoclaw-host
+artifacts:
+  rules:
+    - id: agent-container-filter
+      path: rules/agent-container-filter.md
+      activation:
+        mode: paths
+        paths:
+          - scripts/exclude-infra-containers.sh
+          - scripts/list-agent-containers.sh
+          - scripts/deploy.sh
+    - id: agent-file-permissions
+      path: rules/agent-file-permissions.md
+      activation:
+        mode: always
+    - id: boyscout-host
+      path: rules/boyscout-host.md
+      activation:
+        mode: always
+    - id: browser-precheck-evidence
+      path: rules/browser-precheck-evidence.md
+      activation:
+        mode: paths
+        paths:
+          - '**'
+    - id: browser-profile-storage
+      path: rules/browser-profile-storage.md
+      activation:
+        mode: paths
+        paths:
+          - '**'
+    - id: browser-tailnet-viewer
+      path: rules/browser-tailnet-viewer.md
+      activation:
+        mode: paths
+        paths:
+          - container/browser-viewer/**
+          - setup/browser-tailnet-viewer*
+          - scripts/browser-viewer*
+          - src/browser-viewer-native.test.ts
+          - docker-compose.yml
+          - scripts/deploy.sh
+          - docs/BROWSER-VIEWER.md
+    - id: cross-tier-skill-state
+      path: rules/cross-tier-skill-state.md
+      activation:
+        mode: always
+    - id: dual-agent-coexistence
+      path: rules/dual-agent-coexistence.md
+      activation:
+        mode: always
+    - id: flight-assist-location
+      path: rules/flight-assist-location.md
+      activation:
+        mode: paths
+        paths:
+          - src/host-plugins/flight-assist-location*
+          - src/location-sinks.ts
+          - skills/flight-assist/**
+    - id: group-ipc-snapshots
+      path: rules/group-ipc-snapshots.md
+      activation:
+        mode: paths
+        paths:
+          - src/group-snapshots*
+          - src/volume-mounts.ts
+          - src/host-notice-ipc.ts
+          - src/ipc-deps*
+          - src/task-scheduler*
+          - src/message-pipeline*
+          - src/container-runner*
+          - container/agent-runner/src/index.ts
+          - container/agent-runner/src/format-task-row*
+          - container/agent-runner/src/native-context-env*
+          - container/agent-runner/src/run-script*
+          - container/agent-runner/src/ipc-mcp-stdio.ts
+          - container/agent-runner/src/task-cancel-result*
+          - src/task-cancel-result*
+          - src/ipc-handlers/tasks*
+          - docs/task-cancellation-results.md
+          - skills/**
+    - id: host-conventions
+      path: rules/host-conventions.md
+      activation:
+        mode: always
+    - id: meeting-chat-context
+      path: rules/meeting-chat-context.md
+      activation:
+        mode: paths
+        paths:
+          - src/meeting-chat-*.ts
+          - src/ipc-handlers/meeting-chat-context.ts
+          - container/agent-runner/src/meeting-chat-tools.ts
+          - skills/meeting-dossier/**
+    - id: memory-budget-policy
+      path: rules/memory-budget-policy.md
+      activation:
+        mode: paths
+        paths:
+          - src/memory-budget*
+          - container/shared/memory-budget-*
+          - skills/memory-diet/**
+          - skills/memory-hygiene/**
+          - tests/test_memory_*.py
+    - id: no-deferral
+      path: rules/no-deferral.md
+      activation:
+        mode: always
+    - id: no-error-suppression
+      path: rules/no-error-suppression.md
+      activation:
+        mode: always
+    - id: nuke-semantics
+      path: rules/nuke-semantics.md
+      activation:
+        mode: always
+    - id: orchestrator-dep-refresh
+      path: rules/orchestrator-dep-refresh.md
+      activation:
+        mode: always
+    - id: os-package-floating
+      path: rules/os-package-floating.md
+      activation:
+        mode: always
+    - id: outbound-delivery-receipts
+      path: rules/outbound-delivery-receipts.md
+      activation:
+        mode: paths
+        paths:
+          - src/ipc-handlers/messages.ts
+          - src/channels/telegram*
+          - src/conference-followup-ledger.ts
+          - src/protected-delivery-capacity*
+          - src/callback-store*
+          - src/state-migrations/callback-*
+          - skills/email-surface/**
+          - skills/morning-brief/**
+    - id: overlay-tile-authoring
+      path: rules/overlay-tile-authoring.md
+      activation:
+        mode: always
+    - id: persona-persist-direct-push
+      path: rules/persona-persist-direct-push.md
+      activation:
+        mode: always
+    - id: post-merge-publish-watch
+      path: rules/post-merge-publish-watch.md
+      activation:
+        mode: always
+    - id: repo-chain
+      path: rules/repo-chain.md
+      activation:
+        mode: always
+    - id: run-ledger-contract
+      path: rules/run-ledger-contract.md
+      activation:
+        mode: paths
+        paths:
+          - src/db-task-occurrences.ts
+          - src/task-scheduler.ts
+          - src/state-migrations/**
+          - skills/heartbeat/scripts/heartbeat-precheck.py
+          - skills/system-audit/scripts/system-audit.py
+          - skills/check-calendar/scripts/check-calendar-precheck.py
+    - id: scheduled-task-gate
+      path: rules/scheduled-task-gate.md
+      activation:
+        mode: paths
+        paths:
+          - '**/*'
+    - id: sessionize-rendered-capture
+      path: rules/sessionize-rendered-capture.md
+      activation:
+        mode: paths
+        paths:
+          - skills/cfp-submissions/**
+          - skills/host-contracts/scripts/sessionize-capture.mjs
+          - skills/host-contracts/references/sessionize-rendered-capture.md
+    - id: snitchmd-image-floating
+      path: rules/snitchmd-image-floating.md
+      activation:
+        mode: always
+    - id: social-chat-table-reader
+      path: rules/social-chat-table-reader.md
+      activation:
+        mode: paths
+        paths:
+          - skills/social/scripts/social.py
+    - id: staging-diff-protocol
+      path: rules/staging-diff-protocol.md
+      activation:
+        mode: always
+    - id: sync-cli-floating
+      path: rules/sync-cli-floating.md
+      activation:
+        mode: always
+    - id: task-restart-recovery
+      path: rules/task-restart-recovery.md
+      activation:
+        mode: paths
+        paths:
+          - src/db-task-occurrences.ts
+          - src/task-occurrence-writes.ts
+          - src/task-scheduler.ts
+          - src/state-migrations/**
+          - skills/email-surface/**
+          - skills/morning-brief/**
+    - id: task-run-log-reader
+      path: rules/task-run-log-reader.md
+      activation:
+        mode: paths
+        paths:
+          - skills/heartbeat/scripts/heartbeat-checks.py
+          - skills/check-calendar/scripts/check-calendar-precheck.py
+    - id: tessie-host-authority
+      path: rules/tessie-host-authority.md
+      activation:
+        mode: paths
+        paths:
+          - src/host-plugins/tessie/**
+          - src/host-plugins/tessie-late/**
+          - src/host-plugins/tessie-charge/**
+          - src/host-plugins/tessie-brief/**
+          - src/volume-mounts.ts
+          - skills/tessie-*/**
+          - tests/test_native.py
+          - docs/tessie-host-authority.md
+    - id: tessl-version-floating
+      path: rules/tessl-version-floating.md
+      activation:
+        mode: always
+    - id: tile-content-pipeline
+      path: rules/tile-content-pipeline.md
+      activation:
+        mode: always
+    - id: ugos-compose-projects
+      path: rules/ugos-compose-projects.md
+      activation:
+        mode: always
+    - id: usage-log-reader
+      path: rules/usage-log-reader.md
+      activation:
+        mode: paths
+        paths:
+          - src/usage-log.ts
+          - src/usage-retention.ts
+          - src/subscription-limits.ts
+          - docs/usage-log-schema.md
+          - skills/daily-spend-rollup/**
+    - id: whatsapp-channel-control
+      path: rules/whatsapp-channel-control.md
+      activation:
+        mode: paths
+        paths:
+          - src/channels/whatsapp*
+          - src/whatsapp-*
+          - src/ipc-handlers/whatsapp*
+          - container/agent-runner/src/whatsapp-tools*
+          - docs/WHATSAPP.md
+  skills:
+    - id: add-ugos-project
+      path: skills/add-ugos-project
+    - id: check-staging
+      path: skills/check-staging
+    - id: extract-to-overlay
+      path: skills/extract-to-overlay
+    - id: host-contracts
+      path: skills/host-contracts
+    - id: nuke
+      path: skills/nuke
+    - id: promote
+      path: skills/promote
+    - id: reconcile
+      path: skills/reconcile
+    - id: ship-code
+      path: skills/ship-code
+    - id: update-from-upstream
+      path: skills/update-from-upstream

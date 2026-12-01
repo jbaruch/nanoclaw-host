@@ -6,9 +6,38 @@ Skills and rules for the NanoClaw host agent (Claude Code on Mac). Plugin promot
 
 ## Installation
 
+For a new Host-side ACR consumer, install the immutable GitHub release:
+
+```sh
+acr install github:jbaruch/nanoclaw-host@v0.6.35 --agent claude-code --non-interactive
 ```
+
+That command requires the release to be visible first. Existing NanoClaw
+runtime consumers still use Tessl and do not need to change:
+
+```sh
 tessl install jbaruch/nanoclaw-host
 ```
+
+In an ACR Claude Code installation, read Host rules in the generated project
+instructions. A skill's relative link back to `rules/` is a source and Tessl
+link. ACR does not install a separate `rules/` tree for Claude Code.
+
+## Host publication
+
+The Host release change sets the same new version in `agent-plugin.yaml`,
+`.tessl-plugin/plugin.json`, and the changelog. On merge to `main`, `publish.yml`
+runs the legacy Tessl publisher and the pinned coding-policy ACR publisher as
+independent jobs for that exact commit. If ACR fails, rerun only its failed job
+and reconcile the same tag. Do not move a tag or republish Tessl to retry ACR.
+
+Confirm GitHub release immutability is enabled before the first release. After
+publication, verify both channels and realize the exact GitHub tag in a clean
+Host-side consumer before moving any consumer configuration. The shared fleet
+policy reviewer can inspect ACR authoring metadata, but still materializes
+dependency rules through Tessl. Using the exact ACR release as reviewer
+authority requires a separate coding-policy change. Neither that change nor any
+NanoClaw runtime or neighboring plugin migration is part of Host publication.
 
 ## Rules
 

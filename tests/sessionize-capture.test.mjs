@@ -5,7 +5,7 @@ import vm from "node:vm";
 import { mkdtemp, readFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { capture } from "../scripts/sessionize-capture.mjs";
+import { capture } from "../skills/host-contracts/scripts/sessionize-capture.mjs";
 
 const PAGE = "https://sessionize.com/app/speaker/events";
 /** @param {string} tag @param {string} [text] @param {Record<string,any>} [attributes] @param {any[]} [children] */
@@ -526,7 +526,10 @@ test("node and text bounds hold without truncation", async (t) => {
 
 test("verified module bytes can run without reopening a plugin path", async (t) => {
   const source = await readFile(
-    new URL("../scripts/sessionize-capture.mjs", import.meta.url),
+    new URL(
+      "../skills/host-contracts/scripts/sessionize-capture.mjs",
+      import.meta.url,
+    ),
     "utf8",
   );
   const copied = await import(
@@ -543,7 +546,10 @@ test("CLI selector arguments refuse before native validator execution", () => {
   const result = childProcess.spawnSync(
     process.execPath,
     [
-      new URL("../scripts/sessionize-capture.mjs", import.meta.url).pathname,
+      new URL(
+        "../skills/host-contracts/scripts/sessionize-capture.mjs",
+        import.meta.url,
+      ).pathname,
       "--endpoint=http://other.invalid",
     ],
     { encoding: "utf8" },
@@ -559,7 +565,10 @@ test("symlinked CLI invocation refuses selectors instead of silently exiting suc
   t.after(() => rm(directory, { recursive: true }));
   const alias = join(directory, "capture.mjs");
   await symlink(
-    new URL("../scripts/sessionize-capture.mjs", import.meta.url),
+    new URL(
+      "../skills/host-contracts/scripts/sessionize-capture.mjs",
+      import.meta.url,
+    ),
     alias,
   );
   const result = childProcess.spawnSync(
