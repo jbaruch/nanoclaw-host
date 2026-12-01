@@ -1,5 +1,6 @@
 """Exercise required Host reads in local ACR and Tessl package installations."""
 
+import json
 import os
 from pathlib import Path
 import re
@@ -32,6 +33,9 @@ with tempfile.TemporaryDirectory() as directory:
         cwd=legacy, check=True,
     )
     package = legacy / ".tessl/plugins/jbaruch/nanoclaw-host"
+    declared = set(json.loads((package / ".tessl-plugin/plugin.json").read_text())["rules"])
+    authored_rules = {path.relative_to(ROOT).as_posix() for path in (ROOT / "rules").glob("*.md")}
+    assert declared == authored_rules, (declared - authored_rules, authored_rules - declared)
     native = Path(".claude/skills/acr__jbaruch__nanoclaw-host__host-contracts/references")
     pending = [(path.relative_to(ROOT), instructions)
                for path in sorted((ROOT / "rules").glob("*.md"))]

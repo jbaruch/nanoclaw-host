@@ -8,7 +8,7 @@
   "trust_boundary_paths": [
     ".github/workflows/*",
     ".github/fleet-review-enabled",
-    "rules/persona-persist-direct-push.md",
+    "rules/persona-persist-reviewed.md",
     "rules/repo-chain.md",
     "rules/no-error-suppression.md",
     "rules/tile-content-pipeline.md",
