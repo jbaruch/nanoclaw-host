@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for skills/add-ugos-project/scripts/register-ugos-project.sh
 #
-# Run: bash skills/add-ugos-project/tests/test-register-ugos-project.sh
+# Run: bash tests/test-register-ugos-project.sh
 #
 # Each test runs the script with the `SSH=` env override pointing at a
 # fake ssh stub that records calls and returns canned responses. No NAS
@@ -11,7 +11,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-SCRIPT="$SCRIPT_DIR/../scripts/register-ugos-project.sh"
+SCRIPT="$SCRIPT_DIR/../skills/add-ugos-project/scripts/register-ugos-project.sh"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 

@@ -5,15 +5,18 @@ description: List pending skills and rules on the deployment staging area. Shows
 
 # Check Staging
 
+Process steps in order. Do not skip ahead.
+
+## Step 1 — List pending changes
+
 Lists what's pending on the deployment staging area.
 
-## Usage
 
 ```bash
 ./scripts/check-staging.sh
 ```
 
-## Output
+### Output
 
 Shows two sections:
 
@@ -38,3 +41,5 @@ Rules:
   nanoclaw-untrusted/bad-actor-disengage.md
   nanoclaw-core/not-for-me-silence.md
 ```
+
+Finish here.

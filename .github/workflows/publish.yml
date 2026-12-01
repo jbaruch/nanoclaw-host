@@ -1,36 +1,53 @@
 name: Review & Publish Plugin
 
-# Thin caller for the canonical fleet publish pipeline
-# (jbaruch/coding-policy#206). All steps live in the reusable workflow;
-# this file carries only the triggers and this repo's inputs. The display
-# name is NOT load-bearing: watchers match the workflow file (`publish.yml`)
-# per `nanoclaw-host: post-merge-publish-watch`, because the fleet's display
-# names diverged during the tile→plugin rename.
-
 on:
   push:
-    branches:
-      - main
-  workflow_dispatch:
+    branches: [main]
 
-# The reusable workflow's own permissions are capped by what the caller
-# grants — declare the publish pipeline's needs explicitly.
-permissions:
-  id-token: write
-  contents: write
-  pull-requests: write
+permissions: {}
+
+concurrency:
+  group: host-publish
+  queue: max
 
 jobs:
   publish:
-    uses: jbaruch/coding-policy/.github/workflows/publish-plugin.yml@af116ebf18a7c46a672bf176064908736bc8ac28 # main
-    # Forward only the token the reusable workflow declares (not `inherit`).
+    permissions:
+      id-token: write
+      contents: write
+    uses: jbaruch/coding-policy/.github/workflows/publish-plugin.yml@edb984e4b62e4b86d1022969d799320d2c8f6bea # main
     secrets:
       TESSL_TOKEN: ${{ secrets.TESSL_TOKEN }}
     with:
-      # This repo opts into the tessl out-of-credits tolerance (default fail).
       skill-review-credit-outage: skip
-      # Stamp the version heading onto the top un-headed CHANGELOG entries.
-      # Without this the reusable workflow skips its stamp step, which is why
-      # every entry back to 2026-05 sat under a forbidden `## Unreleased`
-      # bucket that nothing was ever going to replace.
-      stamp-changelog: true
+      publish-mode: as-is
+
+  acr:
+    # The legacy Tessl channel must not gate ACR publication.
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jbaruch/agentic-context-registry
+          # On each Coding Policy publisher update, review and match its ACR source pin.
+          ref: 7ddd0254d2cb9a1e1a3c0558a7409f677e9d7ef4
+          path: .test-dependencies/acr
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: .test-dependencies/acr/go.mod
+          cache-dependency-path: .test-dependencies/acr/go.sum
+      - name: Build pinned ACR publisher
+        working-directory: .test-dependencies/acr
+        run: go build -o "$RUNNER_TEMP/acr" ./cmd/acr
+      - uses: jbaruch/coding-policy/.github/actions/publish-acr@edb984e4b62e4b86d1022969d799320d2c8f6bea # main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          bin-directory: ${{ runner.temp }}
+          source-commit: ${{ github.sha }}

@@ -17,6 +17,7 @@ dist/
 
 # Node / vendored deps
 node_modules/
+/.test-dependencies/acr/
 
 # OS
 .DS_Store
