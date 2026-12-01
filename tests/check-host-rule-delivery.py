@@ -4,11 +4,10 @@ import os
 from pathlib import Path
 import re
 import subprocess
-import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-REFS = Path("skills/host-contracts/references/rules")
+REFS = Path("skills/host-contracts/references")
 
 
 def run(*args, env=None):
@@ -27,26 +26,29 @@ with tempfile.TemporaryDirectory() as directory:
     run("acr", "realize", "--project", str(consumer), env=env)
     instructions = (consumer / "AGENTS.md").read_text()
 
-    archive = tmp / "host.tgz"
-    run("tessl", "plugin", "pack", "--output", str(archive))
-    with tarfile.open(archive, "r:gz") as package:
-        for reference in sorted((ROOT / REFS).glob("*.md")):
-            relative = reference.relative_to(ROOT)
-            router = Path("rules") / reference.name
-            assert str(relative) in (ROOT / router).read_text(), router
+    legacy = tmp / "legacy"
+    legacy.mkdir()
+    (legacy / "tessl.json").write_text('{"mode":"managed","dependencies":{}}\n')
+    subprocess.run(
+        ["tessl", "install", "--yes", "--accept-warnings", "--agent", "claude-code", str(ROOT)],
+        cwd=legacy, check=True,
+    )
+    package = legacy / ".tessl/plugins/jbaruch/nanoclaw-host"
+    checked = 0
+    for router in sorted((ROOT / "rules").glob("*.md")):
+        text = router.read_text()
+        for relative in sorted(set(re.findall(r"`(skills/host-contracts/references/[\w./-]+\.md)`", text))):
+            tail = Path(relative).relative_to(REFS)
             installed = re.search(
                 r"`((?:\.codex|\.agents)/skills/acr__jbaruch__nanoclaw-host__host-contracts/"
-                rf"references/rules/{re.escape(reference.name)})`",
+                rf"references/{re.escape(tail.as_posix())})`",
                 instructions,
             )
-            assert installed, relative
+            assert installed, (router, relative)
             path = consumer / installed[1]
-            assert path.is_file() and not path.is_symlink(), path
-            # ACR rebases supported skill paths in Markdown.
-            assert path.read_text().strip(), path
-            for authored in (relative, router):
-                member = package.getmember(str(authored))
-                assert member.isfile(), authored
-                with package.extractfile(member) as stream:
-                    assert stream.read() == (ROOT / authored).read_bytes(), authored
-    print(f"Verified {len(list((ROOT / REFS).glob('*.md')))} Host contract reads in both packages.")
+            assert path.is_file() and not path.is_symlink() and path.read_text().strip(), path
+            for authored in (Path(relative), router.relative_to(ROOT)):
+                assert (package / authored).read_bytes() == (ROOT / authored).read_bytes(), authored
+            checked += 1
+    assert checked, "No rule references were exercised"
+    print(f"Verified {checked} Host rule references in both installed packages.")
