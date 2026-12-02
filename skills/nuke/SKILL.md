@@ -5,18 +5,19 @@ description: Kill a running agent container on the deployment host by Telegram g
 
 # Nuke Container
 
-Process steps in order. Do not skip ahead.
-
-## Step 1 — Restart the requested group container
-
-Kills the running container for a group. Fresh container spawns on the next message.
-
+## Step 1 — Identify the requested group
 
 If the user provides a group name, run this read-only query in the deployment checkout verified under [Host Agent Conventions](../../rules/host-conventions.md).
 
 ```bash
 sqlite3 -readonly store/messages.db 'SELECT jid, name FROM registered_groups;'
 ```
+
+Match exactly one registered group to the request and verify its JID before
+continuing. If the query fails, stop and report the error. If there are no
+matches or several plausible matches, stop and ask for the exact JID.
+
+## Step 2 — Stop the group container and verify
 
 Run the private NanoClaw checkout’s `scripts/nuke-container.sh` from that checkout root. The script is supplied by that checkout, not this skill package.
 
@@ -35,6 +36,12 @@ The script:
 - Does NOT delete the group folder or its contents
 - Does NOT unregister the group
 
-If no container is running, the script exits cleanly.
+Check the script result. If it failed, report the diagnostic and do not
+claim the container stopped. If it reports no running container, report
+that directly. If it reports killed container IDs, run
+`docker ps --format '{{.ID}} {{.Names}}'` on the same deployment host
+and verify the reported IDs are absent. If the check fails or an ID remains,
+report that the stop is unconfirmed. The next message may start a fresh
+container with a different ID.
 
 Finish here.
