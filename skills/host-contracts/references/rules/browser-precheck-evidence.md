@@ -1,9 +1,17 @@
 ---
 alwaysApply: false
-applyTo: "** — when implementing or operating a reader of NanoClaw browser-precheck-evidence events"
+applyTo: "** — when implementing, operating or retiring a reader of NanoClaw browser-precheck-evidence events, or retiring their producer"
 ---
 
 # Browser Precheck Evidence
+
+## Retirement
+
+Keep the producer while a deployed reader still depends on it. The Mini Watcher
+replacement reports Chrome recovery from its own native events. Before removing
+the producer, verify that replacement on Mini and confirm there are no remaining
+deployed readers. The legacy schema below applies where the old reader is still
+installed. Do not add a new dependency on the legacy event.
 
 ## Producer and retention
 
