@@ -29,10 +29,8 @@ Run the private NanoClaw checkout’s `scripts/nuke-container.sh` from that chec
 ./scripts/nuke-container.sh <chat-jid>
 ```
 
-The script:
-1. Looks up the group folder from the database by JID
-2. Converts the folder name to the container naming convention (underscores → hyphens)
-3. Finds and kills the matching container on the deployment host
+The [owning NanoClaw invocation and result contract](https://github.com/jbaruch/nanoclaw/blob/a5f84ce217db3e00a4486aaf7103ae0fcffc67f8/scripts/nuke-container.sh#L7-L49)
+defines JID validation, matching and exit behavior.
 
 ### What nuke does NOT do
 
@@ -49,10 +47,12 @@ stdout. On exit 0, continue to Step 3.
 Run this read-only check on the same deployment host.
 
 ```bash
-docker ps --format '{{.ID}} {{.Names}}'
+source ./scripts/common.sh
+deploy_host "docker ps --format '{{.ID}} {{.Names}}'"
 ```
 
-Check whether a container for the verified group is running. If none is
+Use the group-folder match in the owning contract to check whether a
+container for the verified group is running. If none is
 running, report the group stopped. If one is present or the check fails,
 report that the group is not confirmed stopped. A new message can start
 another container. Do not kill it without a new request.
