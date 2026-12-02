@@ -1,6 +1,6 @@
 ---
 alwaysApply: false
-applyTo: "** — when implementing or operating a reader of NanoClaw browser-precheck-evidence events"
+applyTo: "** — when implementing, operating or retiring a reader of NanoClaw browser-precheck-evidence events"
 ---
 
 # Browser Precheck Evidence
