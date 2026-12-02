@@ -7,10 +7,7 @@ description: Kill a running agent container on the deployment host by Telegram g
 
 Process steps in order. Do not skip ahead.
 
-## Step 1 — Restart the requested group container
-
-Kills the running container for a group. Fresh container spawns on the next message.
-
+## Step 1 — Identify the requested group
 
 If the user provides a group name, run this read-only query in the deployment checkout verified under [Host Agent Conventions](../../rules/host-conventions.md).
 
@@ -18,16 +15,22 @@ If the user provides a group name, run this read-only query in the deployment ch
 sqlite3 -readonly store/messages.db 'SELECT jid, name FROM registered_groups;'
 ```
 
+Match exactly one registered group to the request and verify its JID before
+continuing. If the query fails, stop and report the error. If there are no
+matches or several plausible matches, stop and ask for the exact JID.
+
+Once you have one verified JID, continue to Step 2.
+
+## Step 2 — Stop the group container
+
 Run the private NanoClaw checkout’s `scripts/nuke-container.sh` from that checkout root. The script is supplied by that checkout, not this skill package.
 
 ```bash
 ./scripts/nuke-container.sh <chat-jid>
 ```
 
-The script:
-1. Looks up the group folder from the database by JID
-2. Converts the folder name to the container naming convention (underscores → hyphens)
-3. Finds and kills the matching container on the deployment host
+The [owning NanoClaw invocation and result contract](https://github.com/jbaruch/nanoclaw/blob/a5f84ce217db3e00a4486aaf7103ae0fcffc67f8/scripts/nuke-container.sh#L7-L49)
+defines JID validation, matching and exit behavior.
 
 ### What nuke does NOT do
 
@@ -35,6 +38,23 @@ The script:
 - Does NOT delete the group folder or its contents
 - Does NOT unregister the group
 
-If no container is running, the script exits cleanly.
+The script returns 0 if the stop succeeded or no matching container was
+running. On any nonzero exit, report the diagnostic and stop. Do not parse
+stdout. On exit 0, continue to Step 3.
+
+## Step 3 — Verify the group is stopped
+
+Run this read-only check on the same deployment host.
+
+```bash
+source ./scripts/common.sh
+deploy_host "docker ps --format '{{.ID}} {{.Names}}'"
+```
+
+Use the group-folder match in the owning contract to check whether a
+container for the verified group is running. If none is
+running, report the group stopped. If one is present or the check fails,
+report that the group is not confirmed stopped. A new message can start
+another container. Do not kill it without a new request.
 
 Finish here.
