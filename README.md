@@ -55,7 +55,7 @@ references in both packages.
 | [task-run-log-reader](rules/task-run-log-reader.md) | Read-only `task_run_logs` contract for Admin heartbeat recovery and Calendar reminder repair |
 | [usage-log-reader](rules/usage-log-reader.md) | Runtime usage log owner, read-only consumers, and 90-day expiration |
 | [social-chat-table-reader](rules/social-chat-table-reader.md) | Read-only contract for the admin social skill's `messages` and `registered_groups` reads: owner, required columns, Main and owner checks, no initialize/migrate, missing data is actionable unavailable, never approval |
-| [scheduled-task-gate](rules/scheduled-task-gate.md) | Explicit model on every scheduled task and a precheck by default. Individually approved model-driven source cadences may omit the precheck. |
+| [scheduled-task-gate](rules/scheduled-task-gate.md) | Explicit model and applicable schedule on every scheduled task. Require a precheck when a cheap, reliable signal can skip a meaningful share of runs without losing coverage, subject to Coding Policy. |
 | [agent-file-permissions](rules/agent-file-permissions.md) | Agent identity, private modes, descriptor-safe privileged repairs, atomic replacement, recovery archives and verification as the agent. |
 | [whatsapp-channel-control](rules/whatsapp-channel-control.md) | Fixed-account owner-only channel relinking, private codes, saved-registration confirmation and the bounded live-phone testing authority. |
 | [browser-precheck-evidence](rules/browser-precheck-evidence.md) | Versioned, bounded, read-only correlation of NanoClaw browser prechecks with Chrome recovery. |
