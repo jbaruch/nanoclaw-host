@@ -14,12 +14,12 @@ applyTo: "**/* — when creating or reviewing scheduled tasks, including cadence
 
 ## Precheck and Source Coverage
 
-- Require a precheck when a concrete, cheaply available signal can reliably skip a meaningful share of runs without losing required coverage. Apply `coding-policy: script-delegation`'s Precheck Gating contract, including its requirement for tasks where most runs are no-ops and its output and wake semantics.
+- Require a precheck when most runs are no-ops, as required by `coding-policy: script-delegation`, or when a concrete, cheap signal can reliably skip a meaningful share of runs without losing coverage. Follow the shared contract for precheck output and wake decisions.
 - An unconditional wake does not qualify as a precheck. Consult Jev wherever the wake decision needs judgment.
 - When reading the source and verifying coverage is the scheduled work, direct model-led coverage is normal and needs no separate owner approval. A complete empty read fulfills coverage and is not a no-op. Distinguish it from a failed or partial read, which does not establish coverage.
 - When replacing a source cadence, retire any overlapping reader before activating the replacement. Verify after deployment that exactly one cadence owns the source.
 
 ## Policy Review
 
-- Block on a missing explicit model or applicable schedule declaration. Before blocking on a missing precheck, identify the concrete signal available to the task, explain why it is cheap and why skipping on it preserves coverage, and show that it can skip a meaningful share of runs.
+- Block on a missing explicit model or applicable schedule declaration. Before blocking on a missing precheck, show either that most runs do no scheduled work, or name the concrete cheap signal and explain how it can skip a meaningful share of runs without losing coverage. A verified empty source pass is scheduled work.
 - Verify that each required precheck script exists and makes the wake decision. Do not merge or insert a task until the applicable requirements are met.
