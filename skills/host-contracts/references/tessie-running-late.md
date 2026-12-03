@@ -146,6 +146,13 @@ notification dispatch and exact delivery slots; the precheck does not ask the
 model to send another lateness message. Failures remain visible in task/host
 status and never route through an alternate API or credential.
 
+A schema1 poll can return an error with code `provider_updating` while a
+provider installation holds the installed contract tree. Treat only that code
+as a retryable skip. Retry at the next normal poll, without changing proposal
+or delivery state. A genuine `late_held` remains a failure. Other operations
+are unchanged. This grants no permission to replay a send or dispatch a new
+action.
+
 Publish/install this authority and the matching Google-access authority, merge
 the actual producer, then publish the consumer. Require its declared regular
 callback adapter before registration. The host owner separately provisions and
