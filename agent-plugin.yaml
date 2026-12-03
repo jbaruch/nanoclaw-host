@@ -1,6 +1,6 @@
 schemaVersion: 1
 name: jbaruch/nanoclaw-host
-version: 0.6.40
+version: 0.6.41
 description: Host rules and skills for NanoClaw deployment, image package inventories, private browser access, plugin promotion, staging and upstream updates.
 source:
   repository: https://github.com/jbaruch/nanoclaw-host
@@ -168,6 +168,7 @@ artifacts:
           - skills/heartbeat/scripts/heartbeat-precheck.py
           - skills/system-audit/scripts/system-audit.py
           - skills/check-calendar/scripts/check-calendar-precheck.py
+          - skills/social/scripts/social.py
     - id: scheduled-task-gate
       path: rules/scheduled-task-gate.md
       activation:

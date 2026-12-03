@@ -32,6 +32,7 @@ Authority-of-record for `task_occurrences` in `/workspace/store/messages.db`, th
 
 - `jbaruch/nanoclaw-admin` heartbeat precheck: skips a missed-task recovery the ledger covers
 - `jbaruch/nanoclaw-admin` system-audit: reports unverified sends
+- `jbaruch/nanoclaw-admin` Socials: identifies the current scheduled occurrence for X discovery
 - Each reader names the versions it accepts and counts only rows of those versions
 - A row of another version is no usable prior state for that reader, and the reader says so
 - A missing table or column, or a query error, makes the ledger unreadable: heartbeat decides on the follow_me cursors alone and says so on stderr; system-audit records an `audit_errors` entry
@@ -44,8 +45,17 @@ Authority-of-record for `task_occurrences` in `/workspace/store/messages.db`, th
 - Missing required schema or a failed read leaves repair unavailable. The precheck reports the SQLite error on stderr and exits 1 without a wake payload. [Reader SQL and error path](https://github.com/jbaruch/nanoclaw-admin/blob/7f7193957f3a3231780c9e77eca1d08ca1933ff3/skills/check-calendar/scripts/check-calendar-precheck.py#L135-L197)
 - The precheck selects candidates only. The host rechecks dispatch history for the recorded, current stable and previous stable task IDs inside the per-event write transaction, so a claim made after the precheck can still block rearming. [Host history query](https://github.com/jbaruch/nanoclaw/blob/8da4b49ec02af1bc20e410de726f64a0234fbdc7/src/host-plugins/calendar-reminders.ts#L450-L485) · [Transaction](https://github.com/jbaruch/nanoclaw/blob/8da4b49ec02af1bc20e410de726f64a0234fbdc7/src/host-plugins/calendar-reminders.ts#L795-L818)
 
+### Socials scheduled X discovery
+
+- The Admin Socials reader runs only for `x-poll --scheduled`, after the existing registered Main and owner identity checks. It requires the Host-provided `NANOCLAW_GROUP_FOLDER` and opens `/workspace/store/messages.db` with SQLite `mode=ro`.
+- Read `scheduled_for` and `schema_version` from `task_occurrences` where `task_id` is exactly `cadence-registry::<group>::tessl__social`, `group_folder` is exactly that same group, and `state = 'running'`. Read up to two matches without filtering by version. Require exactly one match, then require version 1 and a valid UTC ISO timestamp with exactly three fractional digits and a literal `Z`. Use that exact `scheduled_for` as the occurrence key.
+- Missing group identity, zero matches, multiple matches (even across versions), unsupported version, malformed timestamp, or an unreadable ledger makes scheduled X discovery unavailable. Report the reason in the poll's `unavailable` result and skip xAI discovery. Independent X DM polling continues. Manual `x-poll` does not consult the ledger or run xAI discovery.
+- The occurrence key identifies a scheduler claim. It is not proof of completion, delivery, or approval. Admin owns its discovery claim in Socials state and persists it before calling xAI. An equal or older occurrence does not trigger another call. The reader never writes or migrates the Host ledger.
+
+[Admin #1096 implementation](https://github.com/jbaruch/nanoclaw-admin/blob/3180f39f33a6432e6e8fb4fb0eae2915210bf510/skills/social/scripts/social.py#L1130-L1222)
+
 ## Rollout
 
 - Owner and readers ship through separate pipelines: the host deploy and the admin plugin publish
 - A version bump follows `coding-policy: stateful-artifacts` Cross-Pipeline Schema Bumps
-- On a version bump, heartbeat can drop a suppression, system-audit can add a finding, and Calendar holds reminders with unsupported occurrences.
+- On a version bump, heartbeat can drop a suppression, system-audit can add a finding, Calendar holds reminders with unsupported occurrences, and Socials reports scheduled X discovery unavailable for an unsupported occurrence.

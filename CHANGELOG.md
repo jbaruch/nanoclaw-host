@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.41 — 2026-12-03
+
+- Document the exact read-only Host run-ledger lookup for scheduled Socials X discovery.
+
 ## 0.6.40 — 2026-12-03
 
 - Let the running-late poll distinguish a provider-update retry from a genuine hold.
