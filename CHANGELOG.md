@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.40 — 2026-12-03
+
+- Let the running-late poll distinguish a provider-update retry from a genuine hold.
+
 ## 0.6.36 — 2026-12-01
 
 - Keep full Host contracts available as references without overfilling the shared agent instructions.
