@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.44 — 2026-12-04
+
+- Allow Renovate or Dependabot to track the covered image bases and relay digest without changing the package inventory or CI checks.
+
 ## 0.6.43 — 2026-12-04
 
 - Clarify the existing Host-bound scheduling model and exact owner-card replay rules (#161).
