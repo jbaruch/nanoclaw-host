@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.42 — 2026-12-04
+
+- Define the read-only contract for legacy and versioned scheduled task identities before the model provenance migration.
+
 ## 0.6.41 — 2026-12-03
 
 - Document the exact read-only Host run-ledger lookup for scheduled Socials X discovery.
