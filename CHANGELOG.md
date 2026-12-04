@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.43 — 2026-12-04
+
+- Clarify the existing Host-bound scheduling model and exact owner-card replay rules (#161).
+
 ## 0.6.42 — 2026-12-04
 
 - Define the read-only contract for legacy and versioned scheduled task identities before the model provenance migration.
