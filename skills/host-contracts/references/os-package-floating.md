@@ -24,9 +24,9 @@ The consumer records its allowed sets in `COVERED_IMAGES` in `scripts/checks/os_
 ## Bounds and enforcement
 
 - Pin the agent and orchestrator Node bases to `node:26-trixie-slim` by digest. Keep the audible-backup base at `python:3.14-slim`. A floating `:latest` voids the carve-out.
-- Track each covered directory in the Docker ecosystem of `.github/dependabot.yml`. Rebuild covered images on every full `deploy.sh` run (agent at 2a, sidecars at 2a-bis, orchestrator at 2b). CI builds audible-backup on every pull request.
+- Track each covered base in a committed scanner config: Dependabot’s Docker ecosystem or Renovate’s `dockerfile` manager. Do not scan the same pin with both. Rebuild covered images on every full `deploy.sh` run (agent at 2a, sidecars at 2a-bis, orchestrator at 2b). CI builds audible-backup on every pull request.
 - While the dedicated Chromium Dockerfile is covered, keep its base aligned with the agent digest by test, track its directory, rebuild it at 2b, and build and smoke-test it on every PR.
-- At Mini cutover retain Docker tracking for all three remaining directories and track the relay digest in the Docker Compose ecosystem. Apply the [browser CI requirements](browser-profile-storage.md#browser-ci) on each PR.
+- At Mini cutover retain Docker tracking for all three remaining directories and track the relay digest with Dependabot’s Docker Compose ecosystem or Renovate’s `docker-compose` manager. Apply the [browser CI requirements](browser-profile-storage.md#browser-ci) on each PR.
 - Each rebuild runs `apt-get update` against the current archive
 
 `scripts/checks/os_package_pins.py`, run by the `jbaruch/nanoclaw` test suite on every pull request, MUST fail when:
@@ -46,5 +46,5 @@ Adding a package to a covered image is a reviewed edit to `COVERED_IMAGES`, neve
 ## Surface sync
 
 1. Publish the versioned Host inventory and verify that the consumer has installed it before changing the consumer checker or relying on a new allowance. The existing checkout keeps its current inventory and gates until its reviewed change lands.
-2. For the reviewed Mini cutover, remove the dedicated Chromium Dockerfile and its checker entry together. Update the matching pins, Dependabot list, `scripts/os-package-floating-gate.test.ts`, browser CI and consumer changelog in the same PR. In the consumer gate tests, require rejection of a missing or unparseable covered Dockerfile, a valid pinned `FROM` with only a commented-out install, and an out-of-inventory package. Every legacy checkout that still builds dedicated Chromium retains all four entries and its smoke test.
+2. For the reviewed Mini cutover, remove the dedicated Chromium Dockerfile and its checker entry together. Update the matching pins, scanner config, `scripts/os-package-floating-gate.test.ts`, browser CI and consumer changelog in the same PR. In the consumer gate tests, require rejection of a missing or unparseable covered Dockerfile, a valid pinned `FROM` with only a commented-out install, and an out-of-inventory package. Every legacy checkout that still builds dedicated Chromium retains all four entries and its smoke test.
 3. For other package or base changes, update this Host inventory first. Update the consumer checker, Dockerfile install comment, pins, tests and consumer changelog together in one reviewed PR. Each deployed package must appear in both the installed authority and the consumer's recorded set.
