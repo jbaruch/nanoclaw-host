@@ -15,8 +15,9 @@ acr install "github:jbaruch/nanoclaw-host@${HOST_RELEASE_TAG}" --agent claude-co
 ```
 
 The [staging and promotion workflow](skills/promote/SKILL.md) still uses the
-legacy Tessl publication and verification path. Existing Tessl consumers
-continue to install from Tessl.
+legacy Tessl publication and verification path. Use the Tessl install below
+only when ACR is unavailable. Move Host-side consumers to ACR when their
+project supports it.
 
 ```sh
 tessl install jbaruch/nanoclaw-host
