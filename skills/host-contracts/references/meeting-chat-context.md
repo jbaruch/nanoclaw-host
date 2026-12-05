@@ -4,25 +4,46 @@ Contract: meeting-chat-context-host-v1
 
 ## Provider and owners
 
-The authority is the installed `jbaruch/nanoclaw-host` manifest declaring
-`rules/meeting-chat-context.md`, its `meetingChatContextContract` marker and this
-contained regular reference. Core owns `meeting_chat_context`, exposed through
-`get_meeting_chat_context`; Admin meeting-dossier is its read-only consumer.
-Core implementation details live in `docs/MEETING-CHAT-CONTEXT.md`; that source
+The authority comes from the fixed installed `jbaruch/nanoclaw-host` provider.
+Core owns `meeting_chat_context`, exposed through `get_meeting_chat_context`.
+Admin meeting-dossier is its read-only consumer.
+Core implementation details live in `docs/MEETING-CHAT-CONTEXT.md`. That source
 document does not replace this installed provider identity.
 
 Before any native member or message read, the Core owner verifies the installed
-provider identity, declared rule, marker and reference. Missing, linked outside
-the provider, malformed or incompatible authority yields an actionable hold.
-No caller-selected provider/path/readiness flag can satisfy that check.
+provider's regular manifest, exact provider name and `rules` array. Both layouts
+require the fixed `skills/host-contracts/references/meeting-chat-context.md` as a
+contained, bounded regular file with exactly one contract marker matching the v1
+marker above. No caller-selected provider, path or readiness flag can satisfy
+that check.
+
+- If the manifest declares the exact `rules/meeting-chat-context.md` path, that
+  legacy rule remains mandatory and authoritative alongside the reference. It
+  must pass the existing contained-file checks and have exactly one frontmatter
+  marker, `meetingChatContextContract: meeting-chat-context-host-v1`. A missing,
+  unreadable, linked, malformed or incompatible declared rule yields an
+  actionable hold even when the reference is valid. Never fall back to
+  reference-only in this case.
+- Only if the valid manifest's `rules` array omits that exact path may a
+  compatible reader accept the reference-only layout. The manifest must declare
+  the exact `skills/host-contracts` skill path, and the fixed reference must pass
+  the same file and marker checks. An invalid manifest or a missing or invalid
+  reference yields an actionable hold, not an alternate lookup.
+
+The first compatible publication keeps the existing rule and skill declarations
+and ships the legacy rule with its marker unchanged. Documenting the
+reference-only layout here does not remove the rule or make that layout
+acceptable to existing readers that require the legacy declaration.
 
 ## Actual main and search inputs
 
-The host dispatcher derives main from the actual IPC directory. Require one
-unique registered Telegram main matching that source folder and a configured
-owner. After I/O, revalidate owner, complete registrations, actual main and the
-fixed trusted key-people bytes before returning private output. Lower-trust
-chats cannot obtain peer content by supplying role, source, chat or path fields.
+The host dispatcher derives Main from the actual IPC directory. Both provider
+layouts require a configured owner and exactly one Main across all registrations.
+That Main must be Telegram, match the actual IPC source folder, and be the only
+registration using that folder. After I/O and before returning private output, recheck
+installed provider authority and revalidate the owner, complete registrations,
+actual Main and the fixed trusted key-people bytes. Lower-trust chats cannot
+obtain peer content by supplying role, source, chat or path fields.
 
 Wire schema 1 accepts only event_id, attendee_emails, previous_occurrence and
 cursor, with its literal schema_version. Event ID, addresses and prior instant
