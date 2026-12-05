@@ -17,8 +17,6 @@ Contract: group-task-snapshot-v3
 - Every record version follows the structural field contract below. The table defines usable selected-record proof; the retained historical cases below remain read-only inventory. Unknown source values remain unknown; no field receives an invented default.
 - `context_mode` is the actual `group` or `isolated` value, never a default inferred from prompt or script.
 - Legacy task records have absent `schema_version` or integer `schema_version: 0` and the same original fields below except `context_mode`; that field is absent or ignored in version 0 and supplies no context-mode proof.
-- Group snapshots carry integer `schema_version: 1`, a `groups` array and UTC ISO-8601 `lastSync`; each group record explicitly carries integer `schema_version: 1` and the field contract below.
-- Ignore top-level JID-keyed agent scratch entries when resolving registered scope.
 - Malformed legacy source values may be copied unchanged; they supply no usable effect proof and receive no fabricated identity, context, timestamp or other default.
 
 | Task field | Presence, JSON type and format for a usable record |
@@ -35,9 +33,15 @@ Contract: group-task-snapshot-v3
 | `status` | Required stored string `active`, `paused` or `completed`; cancellation removes the task |
 | `next_run` | Required native ISO-8601 timestamp string or null; no fabricated next run |
 
+## Available Groups Projection
+
+`/workspace/ipc/available_groups.json` is versioned independently of the task projection. The envelope retains `schema_version`, the `groups` array and UTC ISO-8601 `lastSync`. The version-2 group shape adds only the optional `effectiveSessionCaps` field described below. Version 1 stays unchanged.
+
+Compatible readers accept an explicit JSON integer `schema_version` of 1 or 2 on the envelope and require the same explicit integer on **every** row. Accept only 1/1 or 2/2, including when checking unregistered rows. An otherwise valid empty array needs only a supported envelope version. Missing, non-integer, unsupported or mixed versions invalidate the whole projection. Do not skip a mismatched row, infer a version or reinterpret invalid input as a valid empty inventory.
+
 | Group field | Presence, JSON type and format |
 | --- | --- |
-| `schema_version` | Required integer literal 1 on every record |
+| `schema_version` | Required integer literal 1 or 2, exactly matching the envelope |
 | `jid` | Required nonempty opaque native chat-id string |
 | `name` | Required native display-name string; no identity or approval authority |
 | `lastActivity` | Required native ISO-8601 activity timestamp string |
@@ -45,6 +49,11 @@ Contract: group-task-snapshot-v3
 | `folder` | Required registered folder string when `isRegistered` is true; otherwise optional, with no default; same folder syntax as task records |
 | `containerConfig` | Optional host registration-config object; never caller-supplied role authority |
 | `requiresTrigger` | Optional host registration boolean; no synthesized default |
+| `effectiveSessionCaps` | Optional in version 2, only on registered rows in the Main view. When present, a JSON object containing exactly `tokenCap` and `turnCap`, both finite JSON numbers. No cap proof in version 1. |
+
+The values are the effective configured limits at the last snapshot write, not a live query. The Host uses the same folder-based resolver as enforcement. It resolves each cap independently, honoring a valid positive override and otherwise using that cap's configured Host default. A resolved nonpositive value means that cap is disabled. Omission means unknown, and a version-1 row supplies unknown caps even if it contains an undeclared field with that name. Malformed cap data supplies no usable cap reading. Never substitute zero, infer effective values from raw `containerConfig`, or apply reader defaults.
+
+Build the configured-cap inventory only from validated registered rows in the protected Main projection. Ignore top-level JID-keyed agent scratch entries for both scope and caps. A missing, malformed or unsupported projection is not a successful empty inventory and does not trigger work. The projection carries no usage counters or pending-reset state. It grants no new identity, role, approval, tool, reset or effect authority and no direct Host database access. Do not fall back to SQLite or widen mounts or IPC access to obtain caps.
 
 ## Retained Historical Inventory
 
@@ -76,9 +85,9 @@ The declaration supplies no owner identity, approval, task creation, execution o
 ## Visibility and Context
 
 - Main sees all task records; trusted groups see their own; untrusted groups receive no task snapshot.
-- Only main receives registered-group records; other trusted groups receive an empty group array and untrusted groups receive no projection.
+- Only Main receives populated group records; other trusted groups receive an empty group array and untrusted groups receive no group projection.
 - The host supplies `NANOCLAW_CHAT_JID`; its SDK context supplies `NANOCLAW_GROUP_FOLDER` and `NANOCLAW_IS_MAIN` from the registered group.
-- Prechecks may run before SDK-only context exists; use only the host's version-1 registered-group projection for their folder lookup.
+- Prechecks may run before SDK-only context exists; use only the validated Host group projection for their folder lookup, matching the actual Host chat JID to its registered folder.
 - Never synthesize role variables or derive human identity, owner approval or tool authority from a snapshot.
 
 ## Reader and Effect Proof
@@ -88,7 +97,7 @@ The declaration supplies no owner identity, approval, task creation, execution o
 - Require actual version-2/3 `schedule_timezone` for zone proof; legacy records never establish it.
 - Require both `generated_at` and stable file freshness at least as new as the scheduling operation before accepting version-2/3 effect readback.
 - Publish each complete snapshot atomically with normalized agent ownership and private permissions before exposing bytes; preserve structural ancestors and unrelated paths.
-- Require explicit version 1 for group context; missing versions supply no registered-scope proof.
+- Require a complete, valid group projection with exact envelope-row version parity for registered-scope proof. Cap values do not participate in JID-to-folder binding.
 - Require a supported version-1/2/3 record, the exact own task id/group, active status, schedule, isolated context, script and prompt before accepting an isolated watcher binding.
 - Verify snapshot freshness against the actual scheduling attempt or binding before effect readback.
 - A fresh complete absence after that operation can confirm no task remains without issuing another cancellation.
@@ -136,3 +145,9 @@ This metadata does not prove a live owner request, historical timezone transitio
 - Do not use a probe task, forged role/environment, live timezone change or manufactured owner decision to satisfy rollout proof. Real task effects and owner interaction require their own authorized acceptance.
 - Keep a new producer inactive when its required proof is unavailable; never invent missing context or versions.
 - Regression coverage: `jbaruch/nanoclaw` `src/group-snapshots.test.ts` and `container/agent-runner/src/format-task-row.test.ts`; watcher consumer coverage lives in `jbaruch/nanoclaw-admin` `tests/test_watcher_workflow.py`.
+
+### Available Groups Version 2 Cutover
+
+1. Publish and install this Host authority and deploy compatible group readers while the writer still emits unchanged version 1. Verify that installed readers accept both 1/1 and 2/2, preserve existing validation and registered JID-to-folder binding (including Admin Heartbeat), and treat version-1 caps as unknown. Upgrade or retire all incompatible readers, including old installed copies and live sessions. Publishing or building alone does not complete this step.
+2. Only after verifying reader compatibility, enable the Host version-2 writer. Use the same fixed protected path and existing atomic publication. Only the Host may replace the admitted version-1 snapshot, preserving admitted scratch entries without granting them authority. Verify parity, optional cap behavior and unchanged visibility in the actual deployed cohort.
+3. Keep readers dual-compatible through cutover and rollback. Account for a retained version-2 file before returning to a version-1-only writer, which refuses that preimage. Do not retag retained bytes or ask a consumer to rewrite the projection. Until the reader-first gate is met, leave version-1 output unchanged and do not emit caps.
