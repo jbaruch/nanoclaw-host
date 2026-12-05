@@ -18,7 +18,6 @@
     "rules/snitchmd-image-floating.md",
     "rules/sync-cli-floating.md",
     "rules/tessl-version-floating.md",
-    "rules/nuke-semantics.md",
     "skills/add-ugos-project/SKILL.md",
     "skills/add-ugos-project/scripts/register-ugos-project.sh",
     "skills/nuke/*",

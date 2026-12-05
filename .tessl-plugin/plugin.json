@@ -22,7 +22,6 @@
     "rules/tessl-version-floating.md",
     "rules/orchestrator-dep-refresh.md",
     "rules/overlay-tile-authoring.md",
-    "rules/nuke-semantics.md",
     "rules/persona-persist-reviewed.md",
     "rules/no-error-suppression.md",
     "rules/dual-agent-coexistence.md",

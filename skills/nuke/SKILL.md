@@ -32,11 +32,17 @@ Run the private NanoClaw checkout’s `scripts/nuke-container.sh` from that chec
 The [owning NanoClaw invocation and result contract](https://github.com/jbaruch/nanoclaw/blob/a5f84ce217db3e00a4486aaf7103ae0fcffc67f8/scripts/nuke-container.sh#L7-L49)
 defines JID validation, matching and exit behavior.
 
-### What nuke does NOT do
+### What the Host shell nuke preserves
 
-- Does NOT delete the group registration from the database
-- Does NOT delete the group folder or its contents
-- Does NOT unregister the group
+The shell script only stops the running containers for the verified group. It
+preserves the group's registration in `messages.db`, its folder and contents,
+and its `.checkpoints/` directory. The orchestrator starts a fresh container on
+the next inbound message. No manual restart is needed.
+
+This shell command has no `skipReentry` option. The separate NanoClaw Admin
+`nuke_session` IPC contract preserves checkpoints by default and allows explicit
+deletion of the checkpoint pair with `skipReentry: true`. See the Admin plugin's
+`rules/nuke-payload.md` for when that option applies.
 
 The script returns 0 if the stop succeeded or no matching container was
 running. On any nonzero exit, report the diagnostic and stop. Do not parse

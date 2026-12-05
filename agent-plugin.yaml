@@ -116,10 +116,6 @@ artifacts:
       path: rules/no-error-suppression.md
       activation:
         mode: always
-    - id: nuke-semantics
-      path: rules/nuke-semantics.md
-      activation:
-        mode: always
     - id: orchestrator-dep-refresh
       path: rules/orchestrator-dep-refresh.md
       activation:
