@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.47 — 2026-12-04
+
+- Direct routine deploys through the bounded graceful drain and retain the idle-worker prerequisite for legacy bootstrap (#168).
+
 ## 0.6.46 — 2026-12-04
 
 - Document exact-ID task readback for Main's own group. The matching installed Host contract lets a fresh, correlated reply prove persisted task state only, not execution, delivery, or permission to replay an uncertain effect (#167).
