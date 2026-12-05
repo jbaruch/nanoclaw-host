@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.52 — 2026-12-05
+
+- Clarify Host-side ACR installation and the legacy Tessl fallback without changing Mini activation.
+
 ## 0.6.51 — 2026-12-05
 
 - Document the existing manual Calendar repair check for a matching legacy task-run log without adding access or query fields.
