@@ -119,7 +119,8 @@ request-correlated private reply, but neither the session stamp nor caller
 payload grants access. The operation does not change the task or widen any mount,
 IPC, database, or mutation access.
 
-A successful reply is one JSON object with these nine persisted fields:
+A successful legacy exact-ID reply is one JSON object with exactly these nine
+persisted fields, in the existing order:
 
 | Field | Stored value |
 | --- | --- |
@@ -148,6 +149,44 @@ schedule, timezone, usable status, script, context, full prompt, and model
 override to the intended values. A mismatch or unproven binding holds the
 operation. A match proves persisted task state only, not execution, delivery,
 or authorization to replay an uncertain effect.
+
+### Continuation cycle readback (#1623 draft)
+
+`list_tasks` accepts an optional boolean `include_continuation_cycle_id`.
+When the selector is omitted or `false`, preserve the legacy behavior. An
+omitted `task_id` takes the existing diagnostic listing path without readback
+IPC. An explicit empty `task_id` remains a legacy input validation error, not a
+diagnostic listing. A successful exact-ID read returns the same nine fields,
+even when the row has a stored cycle ID.
+
+Only `include_continuation_cycle_id: true` requests the additional field and
+requires a nonempty exact native `task_id`. If the opted-in call lacks a valid
+exact ID, reject it without falling back to diagnostics or sending readback
+IPC. Reject a non-boolean selector without coercion. On the existing exact-ID
+IPC, forward `includeContinuationCycleId: true` only for the opt-in. The Host
+also validates the selector and refuses malformed direct IPC without returning
+a row.
+
+The selector changes only the reply fields. Keep the exact lookup and the same
+Host-derived Main source, stored own-group match, and request-correlated private
+reply to a known session. A successful opted-in reply is one JSON object with
+the same nine fields followed by `continuation_cycle_id` as the tenth field.
+The key is always present on this form, with the literal stored string or JSON
+`null`. Read it from the persisted task row. Do not derive it from the request,
+prompt, task ID, snapshot or runtime environment. The legacy reply never
+includes the key, even as `null`.
+
+This opt-in is not a capability declaration. It changes neither
+`taskSnapshotContract: group-task-snapshot-v3` nor any snapshot schema,
+projection field, capability, visibility, mount or access boundary.
+
+For continuation verification, require installed Host authority that explicitly
+covers the opt-in and verify the matching Host and MCP runner before enabling
+the consumer. Require the fresh correlated ten-field reply and match the stored
+cycle ID to the intended cycle in addition to the other persisted fields. A
+nine-field reply, missing cycle field, `null`, or a different cycle ID leaves
+the continuation unverified even when the full prompt matches. Do not fall
+back, retry an uncertain scheduling effect or synthesize the field.
 
 ## Accepted Native Dispatch Metadata
 
