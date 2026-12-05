@@ -1,6 +1,6 @@
 ---
 alwaysApply: false
-applyTo: "skills/heartbeat/scripts/heartbeat-checks.py, skills/check-calendar/scripts/check-calendar-precheck.py — when reading task_run_logs"
+applyTo: "skills/heartbeat/scripts/heartbeat-checks.py, skills/check-calendar/scripts/check-calendar-precheck.py, skills/check-calendar/scripts/remove-scheduled-reminder.py — when reading task_run_logs"
 ---
 
 # Task Run Log Reader

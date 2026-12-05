@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.51 — 2026-12-05
+
+- Document the existing manual Calendar repair check for a matching legacy task-run log without adding access or query fields.
+
 ## 0.6.50 — 2026-12-05
 
 - Ship `skills/host-contracts/references/session-length-state.md`, documenting the existing Main Admin session-cap monitor’s read-only access to `session_length_state`. The contract grants no new reader, mount, write, or reset authority.
