@@ -1,6 +1,6 @@
 {
   "name": "jbaruch/nanoclaw-host",
-  "version": "0.6.47",
+  "version": "0.6.48",
   "description": "Host rules and skills for NanoClaw deployment, image package inventories, private browser access, plugin promotion, staging and upstream updates.",
   "private": false,
   "skills": [
@@ -22,7 +22,6 @@
     "rules/tessl-version-floating.md",
     "rules/orchestrator-dep-refresh.md",
     "rules/overlay-tile-authoring.md",
-    "rules/nuke-semantics.md",
     "rules/persona-persist-reviewed.md",
     "rules/no-error-suppression.md",
     "rules/dual-agent-coexistence.md",

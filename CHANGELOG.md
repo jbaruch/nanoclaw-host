@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.48 — 2026-12-04
+
+- Move nuke shell semantics into the on-demand nuke skill and retain a compatibility note at the old reference path (#169).
+
 ## 0.6.47 — 2026-12-04
 
 - Direct routine deploys through the bounded graceful drain and retain the idle-worker prerequisite for legacy bootstrap (#168).
