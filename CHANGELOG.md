@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.49 — 2026-12-05
+
+- Document opt-in continuation cycle ID readback for exact-ID tasks while preserving the legacy reply (#170).
+- Document compatible meeting-chat provider reference lookup while retaining the legacy rule for this release (#171).
+
 ## 0.6.48 — 2026-12-04
 
 - Move nuke shell semantics into the on-demand nuke skill and retain a compatibility note at the old reference path (#169).
