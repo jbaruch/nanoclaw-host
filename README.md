@@ -6,18 +6,24 @@ Skills and rules for the NanoClaw host agent (Claude Code on Mac). Plugin promot
 
 ## Installation
 
-For a new Host-side ACR consumer, install the immutable GitHub release:
+For a Claude Code project on the Host that uses ACR, set `HOST_RELEASE_TAG` to
+the exact tag of an already-published immutable GitHub release of NanoClaw Host
+and run this from the consumer project directory.
 
 ```sh
-acr install github:jbaruch/nanoclaw-host@v0.6.36 --agent claude-code --non-interactive
+acr install "github:jbaruch/nanoclaw-host@${HOST_RELEASE_TAG}" --agent claude-code --non-interactive
 ```
 
-That command requires the release to be visible first. Existing NanoClaw
-runtime consumers still use Tessl and do not need to change:
+The [staging and promotion workflow](skills/promote/SKILL.md) still uses the
+legacy Tessl publication and verification path. Existing Tessl consumers
+continue to install from Tessl.
 
 ```sh
 tessl install jbaruch/nanoclaw-host
 ```
+
+Installing the Host package with ACR does not deploy or activate anything on
+the Mini. Mini runtime activation is a separate step.
 
 In an ACR Claude Code installation, read Host rules in the generated project
 instructions. A skill's relative link back to `rules/` is a source and Tessl
