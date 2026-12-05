@@ -12,7 +12,10 @@ Process steps in order. Do not skip ahead.
 Work in the private `jbaruch/nanoclaw` checkout. Follow `rules/repo-chain.md` for repository targets.
 
 - If private has uncommitted work, preserve it before updating.
-- If AyeAye is mid-task, arrange a safe interruption before deployment; invoke `Skill(skill: "nuke")` when the interruption is authorized.
+- Let Step 4's canonical `./scripts/deploy.sh` perform its bounded graceful drain.
+- If deploy defers, inspect the reported blocker and retry when safe.
+- Do not use `nuke` to make a routine deploy proceed.
+- For the first full deploy from a legacy orchestrator without the drain helper, follow the deployment checkout's `docs/OPERATIONS.md` and require an already idle worker inventory.
 - Read upstream release notes for breaking changes and identify the local tests required.
 
 Proceed immediately to Step 2.
