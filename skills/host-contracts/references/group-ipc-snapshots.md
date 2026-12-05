@@ -105,6 +105,50 @@ The declaration supplies no owner identity, approval, task creation, execution o
 - Native own-task cancellation uses `{type: "cancel_task", taskId}`; host `src/ipc-handlers/tasks.ts` derives authorization from the source folder, never caller-supplied role flags.
 - These projections grant no write or migration access to the underlying host database.
 
+## Exact Main Own-Group Task Readback
+
+NanoClaw #1610 adds an optional `task_id` to the existing MCP `list_tasks`
+tool. With no ID, the listing remains diagnostic and supplies no inventory,
+absence, timezone, capability or effect proof. With a nonempty exact native ID,
+the Host reads a single persisted task through the existing task IPC. It returns
+a row only when the Host identifies the IPC source as Main and the row's stored
+`group_folder` matches that source folder. Main's broader diagnostic view does
+not permit cross-group exact reads. Trusted and untrusted non-Main callers
+cannot read even their own rows through this path. A known session routes the
+request-correlated private reply, but neither the session stamp nor caller
+payload grants access. The operation does not change the task or widen any mount,
+IPC, database, or mutation access.
+
+A successful reply is one JSON object with these nine persisted fields:
+
+| Field | Stored value |
+| --- | --- |
+| `id` | Exact native task ID |
+| `schedule_type` | Native schedule kind |
+| `schedule_value` | Literal schedule value, without normalization |
+| `schedule_timezone` | Stored `null`, literal `local`, or named zone, not the currently resolved timezone |
+| `status` | Stored `active`, `paused`, or `completed` status |
+| `script` | Stored precheck script value or `null` |
+| `context_mode` | Stored `group` or `isolated` mode |
+| `prompt` | Full stored prompt, without a diagnostic preview or truncation |
+| `agent_model` | Stored model override or `null`, not the effective default model |
+
+Preserve stored nulls and literals. Do not infer a timezone, substitute defaults,
+or treat missing or unusable values as matching. An unavailable reply, including
+a missing or out-of-scope ID, or a timeout supplies neither a row nor absence
+proof. This is not a snapshot envelope, inventory or capability declaration.
+
+Treat exact-ID readback as nonauthoritative for scheduling effects until a Host
+plugin version that explicitly covers this path is installed and its Group IPC
+Snapshots rule and reference have been read. A source checkout, published but
+uninstalled release, or successful JSON reply does not satisfy that gate. With
+matching installed authority, require the fresh Host-correlated reply to bind to
+the actual scheduling attempt and the exact own task ID. Compare the stored
+schedule, timezone, usable status, script, context, full prompt, and model
+override to the intended values. A mismatch or unproven binding holds the
+operation. A match proves persisted task state only, not execution, delivery,
+or authorization to replay an uncertain effect.
+
 ## Accepted Native Dispatch Metadata
 
 The existing host `ContainerInput.taskOccurrence` has exactly `taskId` and canonical UTC `scheduledFor`. Forward that same host scheduling metadata to prechecks through `nativeContextEnv` as `NANOCLAW_TASK_OCCURRENCE`, matching its existing MCP use. Missing or malformed metadata supplies no accepted dispatch basis. Never manufacture environment values or treat them as a role, owner approval, send acknowledgment or effect attestation.
