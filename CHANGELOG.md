@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.53 — 2026-12-05
+
+- Document the read-only Main dashboard contract for completed session-cap resets.
+
 ## 0.6.52 — 2026-12-05
 
 - Clarify Host-side ACR installation and the legacy Tessl fallback without changing Mini activation.
