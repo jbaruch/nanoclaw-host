@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.46 — 2026-12-04
+
+- Document exact-ID task readback for Main's own group. The matching installed Host contract lets a fresh, correlated reply prove persisted task state only, not execution, delivery, or permission to replay an uncertain effect (#167).
+
+## 0.6.45 — 2026-12-04
+
+- Define the reader-first rollout for version 2 of the available-groups snapshot. Require matching envelope and row versions, and document optional effective session caps for registered groups in the Main view (#165).
+
 ## 0.6.44 — 2026-12-04
 
 - Allow Renovate or Dependabot to track the covered image bases and relay digest without changing the package inventory or CI checks.
