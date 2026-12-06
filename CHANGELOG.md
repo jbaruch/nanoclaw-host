@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.54
+## 0.6.54 — 2026-12-05
 
 - Document token usage schema 3 and the reader-first rollout.
 
