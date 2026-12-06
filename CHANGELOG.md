@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.61 — 2026-12-06
+
+- Route meeting chat and run ledger directly to their installed contracts.
+
 ## 0.6.60 — 2026-12-06
 
 - Document the anchored literal reminder precheck contract.
