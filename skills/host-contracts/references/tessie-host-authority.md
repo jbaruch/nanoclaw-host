@@ -226,13 +226,25 @@ itself, or travel state never enrolls it. This file does not select vehicles.
 Each VIN still requires admission by the current vehicle policy and inventory,
 including any dynamic `non_archived` selection.
 
-Before registering an airport handler or starting a poll, require that
+Before binding operational airport note intake, registering any other airport
+handler, or starting a poll, require `TESSIE_ENABLED=true`, that
 enrollment, the matching installed Host contract, the installed Travel
 `flight-assist-airport-parking-read-v1` contract, and the existing authorized
 OneCLI routes. Revalidate the enrollment and owner before reads and after
 awaited I/O, and revalidate owner and VIN admission after reserving a notice
 and immediately before sending it. Revocation does not clear any parking
 record or notice slot.
+
+The host may register the single Main-only `tessie_parking_note_request` IPC
+route before those gates pass. With Tessie disabled or any required airport
+startup gate unavailable, no operational intake may be bound. For a valid
+native Main request envelope, the route may only write the fixed private IPC
+result with `schema_version: 1` and `error: {code: 'airport_parking_held', message}`,
+where `message` is the fixed Host diagnostic, never derived from the request
+payload or a gate failure. Preserve existing Main access checks and private
+result-path checks. This exception authorizes no second route, provider or raw
+data access, enrollment or parking-state reads or writes, polling, notices,
+vehicle operations, or other live effects beyond the refusal receipt.
 
 The producer can correlate owner flight evidence with the exact approved
 calendar drive block and cached state for an admitted vehicle. It never wakes
