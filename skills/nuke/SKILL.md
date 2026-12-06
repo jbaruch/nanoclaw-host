@@ -11,8 +11,8 @@ Process steps in order. Do not skip ahead.
 
 Use the exact Telegram chat JID supplied for the authorized stop or already
 known from authorized context for that same group. If the JID is unknown or
-ambiguous, ask for the exact JID. Do not guess from a group name or query the
-deployment database directly. Finish here.
+ambiguous, ask for the exact JID and finish here. Do not guess from a group
+name or query the deployment database directly.
 
 Before operating the host, verify the NanoClaw checkout and deployment target
 under [Host Agent Conventions](../../rules/host-conventions.md). If verification
@@ -31,7 +31,7 @@ defines JID validation, matching and exit behavior.
 
 ### What the Host shell nuke preserves
 
-The shell script only stops the running containers for the verified group. It
+The shell script only stops the running containers for the requested group. It
 preserves the group's registration in `messages.db`, its folder and contents,
 and its `.checkpoints/` directory. The orchestrator starts a fresh container on
 the next inbound message. No manual restart is needed.
