@@ -11,11 +11,12 @@ Process steps in order. Do not skip ahead.
 
 Use the exact Telegram chat JID supplied for the authorized stop or already
 known from authorized context for that same group. If the JID is unknown or
-ambiguous, ask for the exact JID and wait. Do not guess from a group name or
-query the deployment database directly.
+ambiguous, ask for the exact JID. Do not guess from a group name or query the
+deployment database directly. Finish here.
 
 Before operating the host, verify the NanoClaw checkout and deployment target
-under [Host Agent Conventions](../../rules/host-conventions.md).
+under [Host Agent Conventions](../../rules/host-conventions.md). If verification
+fails, report why and finish here. Otherwise proceed to Step 2.
 
 ## Step 2 — Stop the group container
 
@@ -42,7 +43,8 @@ deletion of the checkpoint pair with `skipReentry: true`. See the Admin plugin's
 
 Use the exit status, not stdout, to interpret the result. On nonzero exit,
 report the failure and any available diagnostic. Do not claim that no worker
-was running or that all workers were stopped. Do not retry the stop.
+was running or that all workers were stopped. Do not retry the stop. Finish here.
+On exit 0, proceed to Step 3.
 
 ## Step 3 — Report the verification limit
 
@@ -55,4 +57,4 @@ machine-readable post-stop check for the exact JID. Do not infer current
 state from raw SQL, Docker listings, or script stdout.
 
 A new inbound message can start another container. Do not run the stop again
-without a new request.
+without a new request. Finish here.
