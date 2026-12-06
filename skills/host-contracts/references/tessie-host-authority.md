@@ -205,3 +205,26 @@ Before producing or consuming the fixed read-only summary, read the complete
 `skills/host-contracts/references/tessie-morning-brief.md`. It owns the bounded
 owner-only cached history extension, per-condition evidence/privacy and optional
 Admin gather projection. It introduces no wake/control/notice or persistent writer.
+
+## Airport parking
+
+Contract: tessie-airport-parking-host-v1
+
+Airport parking is a separate default-disabled producer. The host operator
+must explicitly enroll it for the current verified Main owner in protected
+Tessie authority. Generic `TESSIE_ENABLED`, an owner role by itself, or travel
+state never enrolls it.
+
+Before registering an airport handler or starting a poll, require that
+enrollment, the matching installed Host contract, the installed Travel
+`flight-assist-airport-parking-read-v1` contract, and the existing authorized
+OneCLI routes. Revalidate enrollment, current owner identity and VIN admission
+before provider effects or notice delivery. Refuse on absent or conflicting
+authority. Keep retained parking and notice claims unchanged.
+
+The producer can correlate owner flight evidence with the exact approved
+calendar drive block and cached state for an admitted vehicle. It never wakes
+or controls the vehicle. Private observations and owner parking notes stay
+in the protected store. An uncertain notice remains reserved and is not replayed.
+This contract grants no enrollment, runtime activation or additional provider
+access.
