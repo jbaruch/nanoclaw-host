@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.59 — 2026-12-06
+
+- Retire the duplicate meeting-chat contract marker and keep the required policy rule.
+
 ## 0.6.58 — 2026-12-06
 
 - Define the staged retirement of redundant meeting-chat contract metadata.
