@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.58 — 2026-12-06
+
+- Define the staged retirement of redundant meeting-chat contract metadata.
+
 ## 0.6.57 — 2026-12-06
 
 - Document exact-JID nuke invocation and its exit-status verification limits.
