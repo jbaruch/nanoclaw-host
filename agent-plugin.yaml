@@ -215,14 +215,7 @@ artifacts:
       activation:
         mode: paths
         paths:
-          - src/host-plugins/tessie/**
-          - src/host-plugins/tessie-late/**
-          - src/host-plugins/tessie-charge/**
-          - src/host-plugins/tessie-brief/**
-          - src/volume-mounts.ts
-          - skills/tessie-*/**
-          - tests/test_native.py
-          - docs/tessie-host-authority.md
+          - "**"
     - id: tessl-version-floating
       path: rules/tessl-version-floating.md
       activation:

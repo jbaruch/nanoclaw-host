@@ -1,6 +1,6 @@
 ---
 alwaysApply: false
-applyTo: "src/host-plugins/tessie/**, src/host-plugins/tessie-late/**, src/host-plugins/tessie-charge/**, src/host-plugins/tessie-brief/**, src/volume-mounts.ts, skills/tessie-*/**, tests/test_native.py, docs/tessie-host-authority.md — when implementing or using native Tessie vehicle authorization, routing, receipts, location projection or private mount/mask handling, or producing, consuming or enabling running-late proposals, callbacks, polling or mail, or calendar-charging enrollment, polling, status or estimates, or read-only vehicle morning summaries"
+applyTo: "** — when implementing or using native Tessie vehicle authorization, routing, receipts, location projection or private mount/mask handling, or producing, consuming or enabling running-late proposals, callbacks, polling or mail, or calendar-charging enrollment, polling, status or estimates, or read-only vehicle morning summaries, or when reviewing or publishing Tessie producer or consumer releases subject to the publication ordering below"
 ---
 
 # Tessie Host Authority
