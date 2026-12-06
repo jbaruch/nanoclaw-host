@@ -82,6 +82,25 @@ The projection must be protected against writes by its consuming container throu
 
 The declaration supplies no owner identity, approval, task creation, execution or delivery proof. It does not assert inspection of an arbitrary agent executable. Verify the actual compatible host and MCP images, all consumers and retired old SDK sessions through the ordered rollout before enabling native selection. Use only the fixed host projection and actual runtime context; no caller path, role or capability selector.
 
+### Reviewed persona submission ingress
+
+Keep the fixed IPC directory read-only. A compatible Host may provide the
+single additional writable child `/workspace/ipc/persona-requests-v1` only
+to registered Main. Do not give it to Trusted, Untrusted, or repair lanes,
+or permit writable aliases to Host IPC state. This child accepts only the
+reviewed persona proposal and the content-free native readiness probe
+defined in [Reviewed Persona Persistence](persona-persist-reviewed.md).
+The Host takes Main identity from the IPC directory, not the request.
+This mount grants neither approval nor a direct persona write.
+
+Only the compatible Host provisions the child. Require a successful
+readiness probe there before submitting proposal bytes. Never fall back to
+the general task queue for a native proposal. The Host rejects invalid or
+oversized ingress and consumes sensitive request files before dispatch,
+without moving their contents to an error archive. Keep results on the
+existing own-session reply path. Rejected or uncertain attempts do not
+authorize replay.
+
 ## Visibility and Context
 
 - Main sees all task records; trusted groups see their own; untrusted groups receive no task snapshot.

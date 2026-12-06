@@ -1,37 +1,103 @@
 # Reviewed Persona Persistence
 
-The runtime owns the exact MCP schemas and the Main authorization check.
-Use the reviewed workflow only when both the runtime and the Admin caller
-support it. Do not fall back to editing the live persona or pushing to main.
+The Host owns the MCP schemas, the Main authorization check, and the exact
+approval binding. The live persona is read-only. Never edit or apply it
+locally, push to main, call `persist_global_file` directly, or ask for a
+manual confirmation token as a fallback.
 
-## Submit
+## Readiness
 
-For an operator-approved proposal, prepare the complete UTF-8 bytes outside
-the read-only live persona directory. The allowed basenames are `SOUL.md`
-and `SOUL-untrusted.md`. Call `persist_global_file` with `files` mapping
-each basename to `{baseBlob, content}`. The host rejects stale base blobs,
-limits the change to those files, and uses an ordinary reviewed PR.
-The optional `message` sets the commit message and defaults to
-`soul: review approved persona updates`.
+Use the native path only from an eligible interactive owner turn in the
+registered Main Telegram chat. Before preparing or sending proposal bytes,
+check that the current schemas advertise the persona `persist_global_file`
+owner operation on `send_message` and both `nativeApproval` and `cardHandle`
+on `verify_global_persona`. Call `verify_global_persona` with only
+`{"nativeApproval":"readiness"}` and require the Host's successful JSON result
+`{"nativeApproval":"persona_card_v1"}`. A generic `owner_operation` schema
+is not enough. If the surface or API is ineligible, unavailable, unsupported,
+or mixed-version, stop and leave proposals pending.
 
-The MCP response contains JSON text. `outcome: pending` returns a
-`pullRequestUrl` and a `files` map from changed basenames to intended Git
-blob IDs. Keep the proposal pending and preserve both fields unchanged.
-`outcome: no_op` means main already held the exact proposed bytes and
-returns no `files` map. An MCP error does not record an applied change.
+## Request owner approval
 
-## Verify
+Prepare the complete proposed UTF-8 bytes outside the live mount. The only
+allowed basenames are `SOUL.md` and `SOUL-untrusted.md`. Call `send_message`
+once with `owner_operation` containing `type: "persist_global_file"` and a
+`files` map from each basename to `{baseBlob, content}`. Pass the prepared
+request unchanged, with at most a same-chat `reply_to` or `topic`. Keep full
+text inside the payload. Do not add message text, custom buttons, a chat
+override, or an approval flag.
 
-After the ordinary merge and deployment, use a fresh agent and call
-`verify_global_persona` with the full `files` map and original
-`pullRequestUrl` from the pending receipt. Omit the URL only following
-an explicit `no_op` and pass the intended blob IDs for that submission.
-The host checks reviewed merge bytes when a URL is supplied, current
-default-branch bytes and the live mounted copy.
+The Host binds the exact proposal and base blobs to a one-use card for the
+registered owner and the acknowledged Main chat, topic, and message. The
+owner has ten minutes to approve by the card's button or its bound quoted
+approval. This authorizes only the bound submission. The Host rejects stale
+bases and submits an ordinary reviewed PR or returns a no-op. Approval
+neither merges the PR nor applies the persona or records a decision.
 
-Record an applied decision only on `outcome: verified` with
-`verificationKind: reviewed_merge` for a pending receipt or
-`verificationKind: matching_bytes` after an explicit `no_op`. On
-`outcome: unverified` (which includes a `reason`), a missing or unexpected
-`verificationKind`, unavailable tools or any error, leave the proposal
-pending.
+Require one successful MCP JSON text result with `outcome: awaiting_approval`
+and the issued `cardHandle`. This is issuance, not a submission receipt.
+Retain it in trusted conversation context with the original proposal IDs by
+target and the intended Git blob IDs. Keep the handle out of user-facing
+text and logs. Leave all approvals pending. Do not poll, schedule a follow-up,
+or replay the request. Keep IDs on outstanding cards or open PRs out of new
+approval requests, including bulk approval.
+
+## Read the submission receipt
+
+On explicit owner follow-up in the eligible Main chat, recover exactly one
+original handoff from trusted context. The owner's reply may identify it but
+cannot supply or replace its handle, receipt, IDs, or blobs. Select only its
+original IDs still pending for their original targets. If none remain, or
+the handoff is missing or ambiguous, stop without lookup.
+
+Call `verify_global_persona` once with only the original `cardHandle`. Do
+not pass a chat, topic, message ID, file map, or PR URL. Readback cannot
+execute another approval. Use only the direct, successful MCP response
+containing one JSON text result. Neither the Telegram card nor its execution
+status is a receipt.
+
+- `awaiting_approval` or `approval_running` leaves all approvals pending.
+  Report the state without retrying in the same turn.
+- `pending` must include the canonical Core `pullRequestUrl` and a nonempty
+  `files` map containing only submitted basenames with their original intended
+  blob IDs. Preserve the URL and full returned map unchanged. Associate only
+  the selected IDs targeting those basenames with the PR. Keep omitted IDs
+  pending and report them as unverified, even if their base and intended
+  blobs match. Omission is not a no-op and does not authorize replay.
+- `no_op` has no URL or `files` field and means main already held the exact
+  proposed bytes. Use the original handoff for byte verification. If the
+  owner explicitly asked to verify a PR, report that no PR was submitted
+  instead.
+- For an invalid, mismatched, or unknown receipt, an expired, stale, refused,
+  or failed card, unconfirmed delivery, or any tool error, leave approvals
+  pending. A refusal is not a proposal rejection. Reconcile the existing card
+  and any PR before a new owner-requested attempt. Do not automatically retry.
+
+## Verify and record
+
+For an explicit request to verify a pending PR, match any requested URL to
+the original Host receipt. After normal merge and deployment, use a fresh
+Main agent and call `verify_global_persona` with the original
+`pullRequestUrl` and entire receipt `files` map unchanged, including any
+unchanged basenames present in an older receipt. The Host checks the reviewed
+merge bytes, current default-branch bytes, and the live mounted copy.
+Record applied decisions only for covered, still-pending IDs on
+`outcome: verified` with `verificationKind: reviewed_merge`.
+
+For an explicit owner request to verify a known pre-cutover PR with no card
+handle, use the same verification-only path if the trusted original pending
+receipt and original proposal ID association are available. A bare PR link,
+pasted or forwarded receipt, or reconstruction from the PR or live files is
+not evidence. Do not prepare edits, submit, or look up a card. This path is
+not a fallback for a missing or failed native handoff or a prior no-op.
+
+Only after an explicit native `no_op` receipt, verify with the original
+intended blobs for that submission and omit the URL. Record applied decisions
+only for covered IDs on `outcome: verified` with
+`verificationKind: matching_bytes`. A byte match alone does not prove review
+of a PR.
+
+On `outcome: unverified`, a missing or unexpected `verificationKind`, an
+unavailable or mixed-version API, or any error, report the available reason
+and leave the affected proposals pending. Verification does not authorize
+resubmission.
