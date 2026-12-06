@@ -18,22 +18,31 @@ marker above. No caller-selected provider, path or readiness flag can satisfy
 that check.
 
 - If the manifest declares the exact `rules/meeting-chat-context.md` path, that
-  legacy rule remains mandatory and authoritative alongside the reference. It
-  must pass the existing contained-file checks and have exactly one frontmatter
-  marker, `meetingChatContextContract: meeting-chat-context-host-v1`. A missing,
-  unreadable, linked, malformed or incompatible declared rule yields an
-  actionable hold even when the reference is valid. Never fall back to
-  reference-only in this case.
+  policy rule remains mandatory alongside the reference, even without a marker.
+  It must be a readable, bounded, single-link regular file inside the provider.
+  A missing, unreadable, linked, outside-provider or malformed declared rule
+  yields an actionable hold even when the reference is valid. Never fall back to reference-only in this case.
+  - If the rule has a frontmatter contract marker, there must be exactly one,
+    `meetingChatContextContract: meeting-chat-context-host-v1`. Malformed,
+    duplicate or incompatible markers yield an actionable hold. Do not treat
+    them as absent.
+  - With zero frontmatter contract markers, a compatible reader may accept the
+    declared rule only if the manifest also declares the exact canonical
+    `skills/host-contracts` skill path. The fixed, validated reference supplies
+    contract identity. The policy rule still applies, but its text does not
+    supply a second contract marker.
 - Only if the valid manifest's `rules` array omits that exact path may a
   compatible reader accept the reference-only layout. The manifest must declare
   the exact `skills/host-contracts` skill path, and the fixed reference must pass
   the same file and marker checks. An invalid manifest or a missing or invalid
   reference yields an actionable hold, not an alternate lookup.
 
-The first compatible publication keeps the existing rule and skill declarations
-and ships the legacy rule with its marker unchanged. Documenting the
-reference-only layout here does not remove the rule or make that layout
-acceptable to existing readers that require the legacy declaration.
+Keep the existing rule and skill declarations and ship the rule with its marker
+unchanged throughout the compatibility rollout. Remove the rule marker only
+after verifying each deployed consumer uses a reader that accepts the declared
+markerless rule. A source merge or publication alone does not meet this gate.
+Restore the marker before rolling back to a reader that requires it. Older readers
+still require a marked rule.
 
 ## Actual main and search inputs
 
