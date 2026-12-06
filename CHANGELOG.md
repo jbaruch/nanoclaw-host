@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.55 — 2026-12-05
+
+- Consolidate task-run log rule activation with the run ledger while retaining both contracts.
+
 ## 0.6.54 — 2026-12-05
 
 - Document token usage schema 3 and the reader-first rollout.
