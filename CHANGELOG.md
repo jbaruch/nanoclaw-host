@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.63 — 2026-12-06
+
+- Document the proxy's existing fallback pricing flags for usage-log readers.
+
 ## 0.6.62 — 2026-12-06
 
 - Consolidate Tessie authority read gates and refer to the complete release-order contract.
