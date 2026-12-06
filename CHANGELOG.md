@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.64 — 2026-12-06
+
+- Define protected airport parking enrollment and notice records without enabling the producer.
+
 ## 0.6.63 — 2026-12-06
 
 - Document the proxy's existing fallback pricing flags for usage-log readers.
