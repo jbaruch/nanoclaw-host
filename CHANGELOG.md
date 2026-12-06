@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.57 — 2026-12-06
+
+- Document exact-JID nuke invocation and its exit-status verification limits.
+
 ## 0.6.56 — 2026-12-06
 
 - Document when persona verification proves a reviewed merge or an explicit no-op.

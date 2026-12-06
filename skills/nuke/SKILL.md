@@ -9,24 +9,21 @@ Process steps in order. Do not skip ahead.
 
 ## Step 1 — Identify the requested group
 
-If the user provides a group name, run this read-only query in the deployment checkout verified under [Host Agent Conventions](../../rules/host-conventions.md).
+Use the exact Telegram chat JID supplied for the authorized stop or already
+known from authorized context for that same group. If the JID is unknown or
+ambiguous, ask for the exact JID and finish here. Do not guess from a group
+name or query the deployment database directly.
 
-```bash
-sqlite3 -readonly store/messages.db 'SELECT jid, name FROM registered_groups;'
-```
-
-Match exactly one registered group to the request and verify its JID before
-continuing. If the query fails, stop and report the error. If there are no
-matches or several plausible matches, stop and ask for the exact JID.
-
-Once you have one verified JID, continue to Step 2.
+Before operating the host, verify the NanoClaw checkout and deployment target
+under [Host Agent Conventions](../../rules/host-conventions.md). If verification
+fails, report why and finish here. Otherwise proceed to Step 2.
 
 ## Step 2 — Stop the group container
 
-Run the private NanoClaw checkout’s `scripts/nuke-container.sh` from that checkout root. The script is supplied by that checkout, not this skill package.
+Run the private NanoClaw checkout’s `scripts/nuke-container.sh` from that checkout root. The script is supplied by that checkout, not this skill package. Replace `<chat-jid>` with the exact JID from Step 1.
 
 ```bash
-./scripts/nuke-container.sh <chat-jid>
+./scripts/nuke-container.sh '<chat-jid>'
 ```
 
 The [owning NanoClaw invocation and result contract](https://github.com/jbaruch/nanoclaw/blob/a5f84ce217db3e00a4486aaf7103ae0fcffc67f8/scripts/nuke-container.sh#L7-L49)
@@ -34,7 +31,7 @@ defines JID validation, matching and exit behavior.
 
 ### What the Host shell nuke preserves
 
-The shell script only stops the running containers for the verified group. It
+The shell script only stops the running containers for the requested group. It
 preserves the group's registration in `messages.db`, its folder and contents,
 and its `.checkpoints/` directory. The orchestrator starts a fresh container on
 the next inbound message. No manual restart is needed.
@@ -44,23 +41,20 @@ This shell command has no `skipReentry` option. The separate NanoClaw Admin
 deletion of the checkpoint pair with `skipReentry: true`. See the Admin plugin's
 `rules/nuke-payload.md` for when that option applies.
 
-The script returns 0 if the stop succeeded or no matching container was
-running. On any nonzero exit, report the diagnostic and stop. Do not parse
-stdout. On exit 0, continue to Step 3.
+Use the exit status, not stdout, to interpret the result. On nonzero exit,
+report the failure and any available diagnostic. Do not claim that no worker
+was running or that all workers were stopped. Do not retry the stop. Finish here.
+On exit 0, proceed to Step 3.
 
-## Step 3 — Verify the group is stopped
+## Step 3 — Report the verification limit
 
-Run this read-only check on the same deployment host.
+Exit 0 means the script either successfully stopped the matching containers
+it found or found none running at its initial check. It does not distinguish
+those outcomes by exit status or check Docker again after a stop. Report
+that the command succeeded and that the group's current container state was
+not independently verified. The Host shell workflow has no documented
+machine-readable post-stop check for the exact JID. Do not infer current
+state from raw SQL, Docker listings, or script stdout.
 
-```bash
-source ./scripts/common.sh
-deploy_host "docker ps --format '{{.ID}} {{.Names}}'"
-```
-
-Use the group-folder match in the owning contract to check whether a
-container for the verified group is running. If none is
-running, report the group stopped. If one is present or the check fails,
-report that the group is not confirmed stopped. A new message can start
-another container. Do not kill it without a new request.
-
-Finish here.
+A new inbound message can start another container. Do not run the stop again
+without a new request. Finish here.
