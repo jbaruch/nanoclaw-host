@@ -2,7 +2,7 @@
 
 ## 0.6.57 — 2026-12-06
 
-- Resolve and verify nuke targets on the deployment host from the operator checkout.
+- Document exact-JID nuke invocation and its exit-status verification limits.
 
 ## 0.6.56 — 2026-12-06
 

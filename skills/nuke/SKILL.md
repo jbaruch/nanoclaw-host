@@ -9,25 +9,17 @@ Process steps in order. Do not skip ahead.
 
 ## Step 1 — Identify the requested group
 
+Use the exact Telegram chat JID supplied for the authorized stop or already
+known from authorized context for that same group. If the JID is unknown or
+ambiguous, ask for the exact JID and wait. Do not guess from a group name or
+query the deployment database directly.
+
 Before operating the host, verify the NanoClaw checkout and deployment target
-under [Host Agent Conventions](../../rules/host-conventions.md). From that
-checkout root in Bash, query the same deployment database the nuke script uses.
-
-```bash
-COMMON_LOAD_ENV=0 source ./scripts/common.sh &&
-  deploy_host "sqlite3 -readonly $(shq "$DEPLOY_PROJECT_DIR/store/messages.db") 'SELECT jid, name, folder FROM registered_groups;'"
-```
-
-Match exactly one registered group to the requested name or exact JID. Keep
-its JID for Step 2 and its folder for Step 3. If the query fails, stop and report
-the error. If there are no matches or several plausible matches, stop and ask
-for the exact JID.
-
-Once you have one verified JID, continue to Step 2.
+under [Host Agent Conventions](../../rules/host-conventions.md).
 
 ## Step 2 — Stop the group container
 
-Run the private NanoClaw checkout’s `scripts/nuke-container.sh` from that checkout root. The script is supplied by that checkout, not this skill package.
+Run the private NanoClaw checkout’s `scripts/nuke-container.sh` from that checkout root. The script is supplied by that checkout, not this skill package. Replace `<chat-jid>` with the exact JID from Step 1.
 
 ```bash
 ./scripts/nuke-container.sh '<chat-jid>'
@@ -48,24 +40,19 @@ This shell command has no `skipReentry` option. The separate NanoClaw Admin
 deletion of the checkpoint pair with `skipReentry: true`. See the Admin plugin's
 `rules/nuke-payload.md` for when that option applies.
 
-The script returns 0 if the stop succeeded or no matching container was
-running. On any nonzero exit, report the diagnostic and stop. Do not parse
-stdout. On exit 0, continue to Step 3.
+Use the exit status, not stdout, to interpret the result. On nonzero exit,
+report the failure and any available diagnostic. Do not claim that no worker
+was running or that all workers were stopped. Do not retry the stop.
 
-## Step 3 — Verify the group is stopped
+## Step 3 — Report the verification limit
 
-From the same checkout root in Bash, run this read-only check on the same
-deployment host.
+Exit 0 means the script either successfully stopped the matching containers
+it found or found none running at its initial check. It does not distinguish
+those outcomes by exit status or check Docker again after a stop. Report
+that the command succeeded and that the group's current container state was
+not independently verified. The Host shell workflow has no documented
+machine-readable post-stop check for the exact JID. Do not infer current
+state from raw SQL, Docker listings, or script stdout.
 
-```bash
-COMMON_LOAD_ENV=0 source ./scripts/common.sh &&
-  deploy_host "docker ps --format '{{.ID}} {{.Names}}'"
-```
-
-Use the group-folder match in the owning contract to check whether a
-container for the verified group is running. If none is
-running, report the group stopped. If one is present or the check fails,
-report that the group is not confirmed stopped. A new message can start
-another container. Do not kill it without a new request.
-
-Finish here.
+A new inbound message can start another container. Do not run the stop again
+without a new request.
