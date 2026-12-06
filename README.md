@@ -59,7 +59,6 @@ references and on-demand `nuke` skill in both packages.
 | [sessionize-rendered-capture](rules/sessionize-rendered-capture.md) | Fixed no-argument, read-only My Events capture through the validated existing private browser; installed-provider lookup and bounded output contract. |
 | [meeting-chat-context](rules/meeting-chat-context.md) | Actual-main registered-chat evidence, current native member identity, complete bounded context and installed-provider rollout. |
 | [agent-container-filter](rules/agent-container-filter.md) | Operating constraints for agent-container enumeration. The runtime owns the filter's output contract and regression tests. |
-| [task-run-log-reader](rules/task-run-log-reader.md) | Read-only `task_run_logs` contract for Admin heartbeat recovery and Calendar reminder repair |
 | [usage-log-reader](rules/usage-log-reader.md) | Runtime usage log owner, read-only consumers, and 90-day expiration |
 | [social-chat-table-reader](rules/social-chat-table-reader.md) | Read-only contract for the admin social skill's `messages` and `registered_groups` reads: owner, required columns, Main and owner checks, no initialize/migrate, missing data is actionable unavailable, never approval |
 | [scheduled-task-gate](rules/scheduled-task-gate.md) | Explicit model and applicable schedule on every scheduled task. Require a precheck when a cheap, reliable signal can skip a meaningful share of runs without losing coverage, subject to Coding Policy. |

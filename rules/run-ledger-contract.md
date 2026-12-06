@@ -1,10 +1,12 @@
 ---
 alwaysApply: false
-applyTo: "src/db-task-occurrences.ts, src/task-scheduler.ts, src/state-migrations/**, skills/heartbeat/scripts/heartbeat-precheck.py, skills/system-audit/scripts/system-audit.py, skills/check-calendar/scripts/check-calendar-precheck.py, skills/social/scripts/social.py — when writing, migrating or reading the task_occurrences run ledger"
+applyTo: "src/db-task-occurrences.ts, src/task-scheduler.ts, src/state-migrations/**, skills/heartbeat/scripts/heartbeat-precheck.py, skills/heartbeat/scripts/heartbeat-checks.py, skills/system-audit/scripts/system-audit.py, skills/check-calendar/scripts/check-calendar-precheck.py, skills/check-calendar/scripts/remove-scheduled-reminder.py, skills/social/scripts/social.py — when writing, migrating or reading the task_occurrences run ledger or reading task_run_logs"
 ---
 
 # Run Ledger Contract
 
 ## Required Read
 
-Read `skills/host-contracts/references/rules/run-ledger-contract.md` before acting. If unavailable, stop.
+For `task_occurrences`, read `skills/host-contracts/references/rules/run-ledger-contract.md` before acting.
+For legacy `task_run_logs` reads, read `skills/host-contracts/references/rules/task-run-log-reader.md` before acting.
+Both references bind when a change touches both tables. Stop the affected action if its reference is unavailable.

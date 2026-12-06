@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REFS = Path("skills/host-contracts/references")
 RETIRED_RULE = "nuke-semantics.md"
 COMPAT_NOTE = REFS / "rules" / RETIRED_RULE
+LEGACY_RUN_LOG = REFS / "rules/task-run-log-reader.md"
 
 
 def run(*args, env=None):
@@ -57,6 +58,20 @@ with tempfile.TemporaryDirectory() as directory:
     assert f"rules/{RETIRED_RULE}" not in declared
     assert not (package / "rules" / RETIRED_RULE).exists(), package
     assert (package / COMPAT_NOTE).read_text() == note_text
+
+    assert "rules/task-run-log-reader.md" not in declared
+    assert not (package / "rules/task-run-log-reader.md").exists()
+    assert (package / LEGACY_RUN_LOG).read_bytes() == (ROOT / LEGACY_RUN_LOG).read_bytes()
+    run_log_pointer = native / LEGACY_RUN_LOG.relative_to(REFS)
+    assert f"`{run_log_pointer.as_posix()}`" in instructions
+    for reader in (
+        "skills/heartbeat/scripts/heartbeat-checks.py",
+        "skills/check-calendar/scripts/check-calendar-precheck.py",
+        "skills/check-calendar/scripts/remove-scheduled-reminder.py",
+    ):
+        assert reader in instructions, reader
+        assert reader in (package / "rules/run-ledger-contract.md").read_text(), reader
+
 
     pending = [(path.relative_to(ROOT), instructions)
                for path in sorted((ROOT / "rules").glob("*.md"))]

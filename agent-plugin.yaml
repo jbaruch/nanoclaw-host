@@ -162,8 +162,10 @@ artifacts:
           - src/task-scheduler.ts
           - src/state-migrations/**
           - skills/heartbeat/scripts/heartbeat-precheck.py
+          - skills/heartbeat/scripts/heartbeat-checks.py
           - skills/system-audit/scripts/system-audit.py
           - skills/check-calendar/scripts/check-calendar-precheck.py
+          - skills/check-calendar/scripts/remove-scheduled-reminder.py
           - skills/social/scripts/social.py
     - id: scheduled-task-gate
       path: rules/scheduled-task-gate.md
@@ -208,14 +210,6 @@ artifacts:
           - src/state-migrations/**
           - skills/email-surface/**
           - skills/morning-brief/**
-    - id: task-run-log-reader
-      path: rules/task-run-log-reader.md
-      activation:
-        mode: paths
-        paths:
-          - skills/heartbeat/scripts/heartbeat-checks.py
-          - skills/check-calendar/scripts/check-calendar-precheck.py
-          - skills/check-calendar/scripts/remove-scheduled-reminder.py
     - id: tessie-host-authority
       path: rules/tessie-host-authority.md
       activation:
