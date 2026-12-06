@@ -13,12 +13,12 @@ applyTo: "src/usage-log.ts, src/usage-retention.ts, src/subscription-limits.ts, 
 
 ## Records
 
-- Token rows have no `kind` and carry `ts`, attribution, counters and `cost_micro`. Absence of `schema_version` denotes legacy token schema 0. The current writer stamps new token rows with schema 1.
-- Subscription rows carry schema 1, `kind: "subscription"`, `observed_at`, `http_status` and at least one recorded utilization window.
-- The subscription limits host reader and the Admin spend and subscription readers consume their documented record kinds and versions. See Admin's `skills/daily-spend-rollup/references/usage-log.md` for its token schema 2 reader-first rollout.
+- Token rows have no `kind` and carry `ts`, attribution, counters and `cost_micro`. Absence of `schema_version` denotes legacy token schema 0. Token schema 3 adds optional per-request `effort` (`low`, `medium`, `high`, `xhigh` or `max`). It records the requested level, not the provider's effective effort. An absent value is unknown. Admin readers do not need `effort` to read the row or calculate spend.
+- Subscription quota snapshots remain schema 1 only, with `kind: "subscription"`, `observed_at`, `http_status` and at least one recorded utilization window. The Host subscription limits reader is unchanged and does not derive quota from token rows.
+- Install and verify both compatible Admin readers (daily spend and subscription usage) before deploying or enabling the runtime writer that emits token schema 3. Both readers accept token schemas 0–3 so retained history stays readable. See Admin's `skills/daily-spend-rollup/references/usage-log.md` for the reader rollout.
 - The main Admin mount `/workspace/proxy-logs/usage.jsonl` is read-only. Unsupported kinds and versions supply no invented observation.
 
 ## Expiration
 
-- The owner may expire complete recognized records strictly older than 90 days and recognized records lacking a date. Token schemas 0 and 1 use `ts`. Subscription schema 1 uses `observed_at`.
+- The owner may expire complete recognized records strictly older than 90 days and recognized records lacking a date. Token schemas 0, 1 and 3 use `ts`. Schema 2 is reader-compatible for historical task attribution but is reserved and not emitted by this writer. Owner retention preserves schema 2 rows rather than newly expiring them. Subscription schema 1 uses `observed_at`.
 - Preserve records at the cutoff, unknown versions and partial frames. Preserve the bytes and order of all retained records.
