@@ -240,3 +240,28 @@ or controls the vehicle. Private observations and owner parking notes stay
 in the protected store. An uncertain notice remains reserved and is not replayed.
 This contract grants no enrollment, runtime activation or additional provider
 access.
+
+### Parking records and notice slots
+
+The private Host airport producer alone reads and writes
+`airport-<sha256([owner,trip])>.json` schema 2 in the same protected directory.
+It hashes the UTF-8 JSON array of owner JID and numeric trip ID. Each record has
+exactly `schema_version`, `owner`, `trip`, `vin`, `airport`, `label`, `note`,
+`homeKm`, `baseline` and `notices`. Require a matching filename and owner,
+positive integer trip and airport IDs, a valid admitted VIN, a nonempty
+control-free label, and a null or control-free note of at most 300 characters.
+`homeKm` is a finite distance from 0.001 through 2000 km.
+
+- `baseline` has exactly `at` and `chargeAt` in epoch milliseconds, `battery`
+  percent from 0 through 100, `range` in miles from 0 through 2000, and
+  `latitude` and `longitude` in valid degree ranges.
+- `notices` has exactly three booleans, `parked`, `drain`, and `return`.
+  A true slot is consumed, not proof of delivery. Persist and sync the slot
+  before sending. Never clear or replay it after an uncertain delivery.
+
+Both the parking poll and the Main-only owner note operation validate the
+record before use. The note operation replaces only `note` on the exact
+bound record. Missing state allows a new record only after a verified
+correlation. Malformed, unreadable or unsupported records hold unchanged.
+There is no automatic migration or deletion. A future producer must install
+a reviewed compatible reader before writing a successor schema.
