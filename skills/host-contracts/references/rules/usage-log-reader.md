@@ -20,5 +20,5 @@ applyTo: "src/usage-log.ts, src/usage-retention.ts, src/subscription-limits.ts, 
 
 ## Expiration
 
-- The owner may expire complete recognized records strictly older than 90 days and recognized records lacking a date. Token schemas 0, 1 and 3 use `ts`. Subscription schema 1 uses `observed_at`.
+- The owner may expire complete recognized records strictly older than 90 days and recognized records lacking a date. Token schemas 0, 1 and 3 use `ts`. Schema 2 is reader-compatible for historical task attribution but is reserved and not emitted by this writer. Owner retention preserves schema 2 rows rather than newly expiring them. Subscription schema 1 uses `observed_at`.
 - Preserve records at the cutoff, unknown versions and partial frames. Preserve the bytes and order of all retained records.
