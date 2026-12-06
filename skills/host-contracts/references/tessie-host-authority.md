@@ -205,3 +205,63 @@ Before producing or consuming the fixed read-only summary, read the complete
 `skills/host-contracts/references/tessie-morning-brief.md`. It owns the bounded
 owner-only cached history extension, per-condition evidence/privacy and optional
 Admin gather projection. It introduces no wake/control/notice or persistent writer.
+
+## Airport parking
+
+Contract: tessie-airport-parking-host-v1
+
+Airport parking is a separate default-disabled producer. Only the host
+operator provisions `airport-enrollment.json` in the existing protected
+Tessie directory. The file uses the same bounded, regular, owner-only
+`0600` read contract as `policy.json`. It has exactly two fields:
+
+- `schema_version`: integer 1.
+- `owner_chat`: the exact registered Main Telegram JID, also admitted as an
+  owner by current protected Tessie policy.
+
+A missing enrollment leaves the producer disabled. A malformed file,
+unsupported version, or changed owner holds it with a fixed diagnostic. The
+producer has no enrollment writer. Generic `TESSIE_ENABLED`, an owner role by
+itself, or travel state never enrolls it. This file does not select vehicles.
+Each VIN still requires admission by the current vehicle policy and inventory,
+including any dynamic `non_archived` selection.
+
+Before registering an airport handler or starting a poll, require that
+enrollment, the matching installed Host contract, the installed Travel
+`flight-assist-airport-parking-read-v1` contract, and the existing authorized
+OneCLI routes. Revalidate the enrollment and owner before reads and after
+awaited I/O, and revalidate owner and VIN admission after reserving a notice
+and immediately before sending it. Revocation does not clear any parking
+record or notice slot.
+
+The producer can correlate owner flight evidence with the exact approved
+calendar drive block and cached state for an admitted vehicle. It never wakes
+or controls the vehicle. Private observations and owner parking notes stay
+in the protected store. An uncertain notice remains reserved and is not replayed.
+This contract grants no enrollment, runtime activation or additional provider
+access.
+
+### Parking records and notice slots
+
+The private Host airport producer alone reads and writes
+`airport-<sha256([owner,trip])>.json` schema 2 in the same protected directory.
+It hashes the UTF-8 JSON array of owner JID and numeric trip ID. Each record has
+exactly `schema_version`, `owner`, `trip`, `vin`, `airport`, `label`, `note`,
+`homeKm`, `baseline` and `notices`. Require a matching filename and owner,
+positive integer trip and airport IDs, a valid admitted VIN, a nonempty
+control-free label, and a null or control-free note of at most 300 characters.
+`homeKm` is a finite distance from 0.001 through 2000 km.
+
+- `baseline` has exactly `at` and `chargeAt` in epoch milliseconds, `battery`
+  percent from 0 through 100, `range` in miles from 0 through 2000, and
+  `latitude` and `longitude` in valid degree ranges.
+- `notices` has exactly three booleans, `parked`, `drain`, and `return`.
+  A true slot is consumed, not proof of delivery. Persist and sync the slot
+  before sending. Never clear or replay it after an uncertain delivery.
+
+Both the parking poll and the Main-only owner note operation validate the
+record before use. The note operation replaces only `note` on the exact
+bound record. Missing state allows a new record only after a verified
+correlation. Malformed, unreadable or unsupported records hold unchanged.
+There is no automatic migration or deletion. A future producer must install
+a reviewed compatible reader before writing a successor schema.
