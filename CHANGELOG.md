@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.54 — 2026-12-05
+
+- Document token usage schema 3 and the reader-first rollout.
+
 ## 0.6.53 — 2026-12-05
 
 - Document the read-only Main dashboard contract for completed session-cap resets.
