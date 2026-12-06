@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.65 — 2026-12-06
+
+- Document the read-only schema 33 contract for unverified send evidence. Occurrence counts remain authoritative, and optional evidence neither proves delivery nor authorizes replay (#194).
+
 ## 0.6.64 — 2026-12-06
 
 - Define protected airport parking enrollment and notice records without enabling the producer.
