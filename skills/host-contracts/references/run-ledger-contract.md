@@ -23,7 +23,7 @@ Authority-of-record for `task_occurrences` in `/workspace/store/messages.db`, th
 | `state` | TEXT | `running`, then `completed`, `failed`, `killed` or `unknown` |
 | `error` | TEXT | NULL on `running` and `completed` |
 | `delivered_message_ids` | TEXT | JSON array of channel message ids; `[]` by default |
-| `unverified_sends` | INTEGER | sends that returned no message id; 0 by default |
+| `unverified_sends` | INTEGER | authoritative count of send outcomes without a usable message ID; 0 by default |
 
 - `completed` is final; a retry restarts a `failed`, `killed` or `unknown` occurrence as `running` and counts `attempts`
 - `unknown` means the host stopped before the run finished, never success
@@ -37,6 +37,26 @@ Authority-of-record for `task_occurrences` in `/workspace/store/messages.db`, th
 - A row of another version is no usable prior state for that reader, and the reader says so
 - A missing table or column, or a query error, makes the ledger unreadable: heartbeat decides on the follow_me cursors alone and says so on stderr; system-audit records an `audit_errors` entry
 - Readers are read-only and never migrate
+
+### Unverified send evidence
+
+The NanoClaw host scheduler owns `task_occurrence_unverified_sends` in the same database. `src/state-migrations/state-033-task-occurrence-unverified-sends.ts` adds the table at database schema 33 without backfilling historical counts or changing `task_occurrences.schema_version`. Evidence records have their own `schema_version` of 1. `recordTaskOccurrenceSend` in `src/db-task-occurrences.ts` increments the occurrence counter before attempting to write optional evidence. A nonblank message ID goes into `delivered_message_ids` instead. [Migration](https://github.com/jbaruch/nanoclaw/blob/9f7d33f01d137d816f2dd3f2524c6188fae6da7b/src/state-migrations/state-033-task-occurrence-unverified-sends.ts) · [Writer](https://github.com/jbaruch/nanoclaw/blob/9f7d33f01d137d816f2dd3f2524c6188fae6da7b/src/db-task-occurrences.ts#L404-L484)
+
+| Field | Type | Presence and meaning |
+| --- | --- | --- |
+| `task_id`, `scheduled_for` | TEXT | required; exact parent occurrence key |
+| `attempt` | INTEGER | required; parent `attempts` when evidence was recorded |
+| `seq` | INTEGER | required; one-based sequence of retained rows per occurrence, bounded by the Host's `MAX_UNVERIFIED_SEND_EVIDENCE`; part of the primary key with `task_id` and `scheduled_for` |
+| `sent_at` | TEXT | required; UTC ISO timestamp with milliseconds and `Z` when evidence was recorded, not a delivery timestamp |
+| `chat_jid` | TEXT | required; destination chat identifier |
+| `thread_id` | TEXT | NULL if absent; otherwise the thread ID stored as text |
+| `sender_kind` | TEXT | required; `agent`, `swarm`, `host_notice`, `socials_cap`, `x_card` or `file` |
+| `reason` | TEXT | required; `no_id`, `threw` or `empty_id` (including whitespace-only IDs) |
+| `schema_version` | INTEGER | required; evidence record version 1 |
+
+- System-audit readers must open the database with SQLite `mode=ro`, read counts from supported parent occurrences and look up optional version-1 evidence by the exact pair `(task_id, scheduled_for)` in `seq` order. Never write, migrate or backfill from a reader.
+- Before database schema 33, use counts alone. At schema 33 or later, report a missing table or required column, a failed evidence query, or unsupported evidence as unavailable. Surface any readable authoritative counts alongside the diagnostic. No matching detail rows can be normal, even with a positive count, because older sends were not backfilled, writers may omit details, retention is bounded, and a failed insert does not roll back the count.
+- Never derive a total from evidence rows or treat missing evidence as zero sends, confirmed delivery, or proof that nothing was sent. Evidence is diagnostic only and does not authorize a retry or replay. The parent ledger supplies the Host's replay fence.
 
 ### Calendar reminder repair
 
