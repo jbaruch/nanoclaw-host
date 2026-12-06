@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.62 — 2026-12-06
+
+- Consolidate Tessie authority read gates and refer to the complete release-order contract.
+
 ## 0.6.61 — 2026-12-06
 
 - Route meeting chat and run ledger directly to their installed contracts.
