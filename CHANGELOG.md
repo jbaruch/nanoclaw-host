@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.60 — 2026-12-06
+
+- Document the anchored literal reminder precheck contract.
+
 ## 0.6.59 — 2026-12-06
 
 - Retire the duplicate meeting-chat contract marker and keep the required policy rule.
