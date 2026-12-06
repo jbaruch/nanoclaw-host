@@ -37,12 +37,9 @@ that check.
   the same file and marker checks. An invalid manifest or a missing or invalid
   reference yields an actionable hold, not an alternate lookup.
 
-Keep the existing rule and skill declarations and ship the rule with its marker
-unchanged throughout the compatibility rollout. Remove the rule marker only
-after verifying each deployed consumer uses a reader that accepts the declared
-markerless rule. A source merge or publication alone does not meet this gate.
-Restore the marker before rolling back to a reader that requires it. Older readers
-still require a marked rule.
+Host ships the declared rule without a marker and retains the rule and skill
+declarations. Restore the rule marker before rolling back to an older reader
+that requires it.
 
 ## Actual main and search inputs
 
