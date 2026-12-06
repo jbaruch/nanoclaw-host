@@ -188,6 +188,33 @@ nine-field reply, missing cycle field, `null`, or a different cycle ID leaves
 the continuation unverified even when the full prompt matches. Do not fall
 back, retry an uncertain scheduling effect or synthesize the field.
 
+## Exact-Text Anchored One-Shot Reminders
+
+Admin's installed plain-reminder renderer covers a direct owner request in the
+current Main Telegram chat for an anchored `once` reminder. The owner supplies
+the final plain text. Pass the named IANA timezone and an explicit `agentModel`.
+Keep the existing Host authorization and exact-operation approval for the full
+request, including its script and model.
+
+Use `jbaruch/nanoclaw-admin`'s installed
+`skills/schedule-task/scripts/render-plain-reminder.py`, declared by
+`skills/schedule-task/SKILL.md` Step 5. Pass the exact text as one JSON string on
+stdin. The renderer writes one JSON object with a `script` field and exits 0.
+A null script refuses the exact-text branch. Malformed input or a read failure
+exits 1 with a diagnostic and no script. It schedules nothing.
+
+The returned fixed Bash precheck emits one JSON line:
+`{"wake_agent":false,"data":{"message":"<exact text>"}}`. The Host delivers
+`data.message` once without a model wake. The precheck reads no runtime data and
+makes no outbound calls. Preserve the normal prompt and mirror reference.
+Renderer refusal before submission uses the existing model path. An uncertain
+result after submission grants no retry or fallback.
+
+This branch excludes floating, recurring, and cross-chat reminders. Keep their
+existing dispatch contracts. Core's scheduler occurrence regression for literal
+nested precheck messages and Admin's `tests/test_plain_reminder_transport.py`
+cover this wire offline. They do not stand in for live delivery evidence.
+
 ## Accepted Native Dispatch Metadata
 
 The existing host `ContainerInput.taskOccurrence` has exactly `taskId` and canonical UTC `scheduledFor`. Forward that same host scheduling metadata to prechecks through `nativeContextEnv` as `NANOCLAW_TASK_OCCURRENCE`, matching its existing MCP use. Missing or malformed metadata supplies no accepted dispatch basis. Never manufacture environment values or treat them as a role, owner approval, send acknowledgment or effect attestation.
