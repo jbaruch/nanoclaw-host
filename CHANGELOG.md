@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.66 — 2026-12-06
+
+- Document the reviewed Main-only persona approval card, scoped request ingress, and exact receipt verification.
+
 ## 0.6.65 — 2026-12-06
 
 - Document the read-only schema 33 contract for unverified send evidence. Occurrence counts remain authoritative, and optional evidence neither proves delivery nor authorizes replay (#194).

@@ -78,9 +78,28 @@ A complete, fresh, scope-matching version-3 envelope on the protected host proje
 
 Capability-only discovery distinguishes the absence of a current declaration from effect proof. After fixed-path, bounded regular-file, single-link and unchanged held/named attachment checks, a legacy top-level array means unavailable for native selection even if its age or row content cannot prove an effect. That discovery result never validates the array for creation, cancellation or absence; those readers still require the complete supported inventory and operation freshness. Malformed, unsupported or stale native envelopes remain refusals, not a successful fallback.
 
-The projection must be protected against writes by its consuming container through every alias before capability selection or effect readback. Trusted/Main mount the fixed IPC directory read-only, with only the existing canonical outgoing messages/tasks and own-session input directories writable. Preserve untrusted visibility and repair-lane isolation; refuse additional writable aliases intersecting host IPC authority. A file bind alone is insufficient when atomic replacement would leave a reader on an old inode. Before accepting version 3 for new native capability, check native read-only mount evidence on the held projection descriptor (`os.fstatvfs(fd).f_flag & os.ST_RDONLY` in the Python consumer); numeric ownership/mode or a caller flag does not establish this. Refuse a writable or indeterminate channel. This check proves the current channel, not an arbitrary executable; the verified cohort and alias guard remain required.
+The projection must be protected against writes by its consuming container through every alias before capability selection or effect readback. Trusted/Main mount the fixed IPC directory read-only, with only the existing canonical outgoing messages/tasks and own-session input directories writable, except for the registered Main-only reviewed persona submission child described below. Preserve untrusted visibility and repair-lane isolation; refuse additional writable aliases intersecting host IPC authority. A file bind alone is insufficient when atomic replacement would leave a reader on an old inode. Before accepting version 3 for new native capability, check native read-only mount evidence on the held projection descriptor (`os.fstatvfs(fd).f_flag & os.ST_RDONLY` in the Python consumer); numeric ownership/mode or a caller flag does not establish this. Refuse a writable or indeterminate channel. This check proves the current channel, not an arbitrary executable; the verified cohort and alias guard remain required.
 
 The declaration supplies no owner identity, approval, task creation, execution or delivery proof. It does not assert inspection of an arbitrary agent executable. Verify the actual compatible host and MCP images, all consumers and retired old SDK sessions through the ordered rollout before enabling native selection. Use only the fixed host projection and actual runtime context; no caller path, role or capability selector.
+
+### Reviewed persona submission ingress
+
+Keep the fixed IPC directory read-only. A compatible Host may provide the
+single additional writable child `/workspace/ipc/persona-requests-v1` only
+to registered Main. Do not give it to Trusted, Untrusted, or repair lanes,
+or permit writable aliases to Host IPC state. This child accepts only the
+reviewed persona proposal and the content-free native readiness probe
+defined in [Reviewed Persona Persistence](persona-persist-reviewed.md).
+The Host takes Main identity from the IPC directory, not the request.
+This mount grants neither approval nor a direct persona write.
+
+Only the compatible Host provisions the child. Require a successful
+readiness probe there before submitting proposal bytes. Never fall back to
+the general task queue for a native proposal. The Host rejects invalid or
+oversized ingress and consumes sensitive request files before dispatch,
+without moving their contents to an error archive. Keep results on the
+existing own-session reply path. Rejected or uncertain attempts do not
+authorize replay.
 
 ## Visibility and Context
 

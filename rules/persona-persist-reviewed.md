@@ -12,5 +12,5 @@ alwaysApply: true
 
 ## Boundary
 
-- Stage only the exact owner-approved persona bytes outside the live mount. No direct push or local apply.
+- A private proposal may be prepared outside the live mount for the native owner card. Submit or stage for persistence only the exact bytes approved by that card. No direct push or local apply.
 - A pending PR is not an applied change. Record an applied decision only after verification of the reviewed bytes.
