@@ -7,6 +7,11 @@ applyTo: "src/db-task-occurrences.ts, src/task-scheduler.ts, src/state-migration
 
 ## Required Read
 
-For `task_occurrences`, read `skills/host-contracts/references/rules/run-ledger-contract.md` before acting.
+For `task_occurrences`, read the complete `skills/host-contracts/references/run-ledger-contract.md` before acting.
 For legacy `task_run_logs` reads, read `skills/host-contracts/references/rules/task-run-log-reader.md` before acting.
 Both references bind when a change touches both tables. Stop the affected action if its reference is unavailable.
+
+## Boundary
+
+- The host scheduler owns writes and migrations. Container readers remain read-only.
+- Unsupported or unreadable state supplies no success or recovery proof.
