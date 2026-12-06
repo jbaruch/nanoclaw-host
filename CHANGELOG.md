@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.57 — 2026-12-06
+
+- Resolve and verify nuke targets on the deployment host from the operator checkout.
+
 ## 0.6.56 — 2026-12-06
 
 - Document when persona verification proves a reviewed merge or an explicit no-op.
