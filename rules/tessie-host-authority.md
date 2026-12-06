@@ -34,6 +34,7 @@ applyTo: "** — when implementing or using native Tessie vehicle authorization,
 - Refuse direct private mounts and physical symlink routes that bypass a known mask.
 
 - Keep the default-disabled producer inactive until protected policy, existing gateway and installed authority are ready.
+- The Main-only `tessie_parking_note_request` route may be registered for a fixed private refusal when Tessie is disabled or airport startup gates are unavailable. This exception grants no operational intake, provider or raw data access, or live effects. Follow the Airport parking section of the full reference.
 - Merge the producer before publishing consumers.
 - Narrow exception for the calendar-charge v2 contract-only authority bootstrap.
 - Applies to matching Host and consumer v2 contract publications with unchanged consumer Python and wire1.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.67 — 2026-12-06
+
+- Define the Main-only airport parking-note refusal without enabling operational intake.
+
 ## 0.6.66 — 2026-12-06
 
 - Document the reviewed Main-only persona approval card, scoped request ingress, and exact receipt verification.
