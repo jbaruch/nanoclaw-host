@@ -9,15 +9,19 @@ Process steps in order. Do not skip ahead.
 
 ## Step 1 — Identify the requested group
 
-If the user provides a group name, run this read-only query in the deployment checkout verified under [Host Agent Conventions](../../rules/host-conventions.md).
+Before operating the host, verify the NanoClaw checkout and deployment target
+under [Host Agent Conventions](../../rules/host-conventions.md). From that
+checkout root in Bash, query the same deployment database the nuke script uses.
 
 ```bash
-sqlite3 -readonly store/messages.db 'SELECT jid, name FROM registered_groups;'
+COMMON_LOAD_ENV=0 source ./scripts/common.sh &&
+  deploy_host "sqlite3 -readonly $(shq "$DEPLOY_PROJECT_DIR/store/messages.db") 'SELECT jid, name, folder FROM registered_groups;'"
 ```
 
-Match exactly one registered group to the request and verify its JID before
-continuing. If the query fails, stop and report the error. If there are no
-matches or several plausible matches, stop and ask for the exact JID.
+Match exactly one registered group to the requested name or exact JID. Keep
+its JID for Step 2 and its folder for Step 3. If the query fails, stop and report
+the error. If there are no matches or several plausible matches, stop and ask
+for the exact JID.
 
 Once you have one verified JID, continue to Step 2.
 
@@ -26,7 +30,7 @@ Once you have one verified JID, continue to Step 2.
 Run the private NanoClaw checkout’s `scripts/nuke-container.sh` from that checkout root. The script is supplied by that checkout, not this skill package.
 
 ```bash
-./scripts/nuke-container.sh <chat-jid>
+./scripts/nuke-container.sh '<chat-jid>'
 ```
 
 The [owning NanoClaw invocation and result contract](https://github.com/jbaruch/nanoclaw/blob/a5f84ce217db3e00a4486aaf7103ae0fcffc67f8/scripts/nuke-container.sh#L7-L49)
@@ -50,11 +54,12 @@ stdout. On exit 0, continue to Step 3.
 
 ## Step 3 — Verify the group is stopped
 
-Run this read-only check on the same deployment host.
+From the same checkout root in Bash, run this read-only check on the same
+deployment host.
 
 ```bash
-source ./scripts/common.sh
-deploy_host "docker ps --format '{{.ID}} {{.Names}}'"
+COMMON_LOAD_ENV=0 source ./scripts/common.sh &&
+  deploy_host "docker ps --format '{{.ID}} {{.Names}}'"
 ```
 
 Use the group-folder match in the owning contract to check whether a
