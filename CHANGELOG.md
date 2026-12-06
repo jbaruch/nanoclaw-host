@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.56 — 2026-12-06
+
+- Document when persona verification proves a reviewed merge or an explicit no-op.
+
 ## 0.6.55 — 2026-12-05
 
 - Consolidate task-run log rule activation with the run ledger while retaining both contracts.
