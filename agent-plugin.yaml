@@ -167,6 +167,7 @@ artifacts:
           - skills/check-calendar/scripts/check-calendar-precheck.py
           - skills/check-calendar/scripts/remove-scheduled-reminder.py
           - skills/social/scripts/social.py
+          - skills/silent-success-watchdog/scripts/audit-snapshot.py
     - id: scheduled-task-gate
       path: rules/scheduled-task-gate.md
       activation:
