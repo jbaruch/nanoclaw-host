@@ -30,11 +30,14 @@ link. ACR does not install a separate `rules/` tree for Claude Code.
 
 ## Host publication
 
-The Host release change sets the same new version in `agent-plugin.yaml`,
-`.tessl-plugin/plugin.json`, and the changelog. On merge to `main`, `publish.yml`
-runs the legacy Tessl publisher and the pinned coding-policy ACR publisher as
-independent jobs for that exact commit. If ACR fails, rerun only its failed job
-and reconcile the same tag. Do not move a tag or republish Tessl to retry ACR.
+For a Host release, set the same unused version in `agent-plugin.yaml`,
+`.tessl-plugin/plugin.json`, and the changelog. Tessl publishes that version
+as-is. The ACR job publishes the exact pushed commit only when that push
+increases the ACR manifest version. Neither publication job waits for the other.
+
+To retry a transient ACR failure, rerun only the failed ACR job for the same
+commit. If its tag already names another commit, leave it intact and prepare a
+new version. Do not republish Tessl to retry ACR.
 
 Confirm GitHub release immutability is enabled before the first release. After
 publication, verify both channels and realize the exact GitHub tag in a clean
