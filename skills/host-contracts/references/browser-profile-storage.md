@@ -64,6 +64,27 @@ and verified, the scheduled route remains unavailable.
   read is complete, cleanup is verified and the original exact Gmail binding
   is verified before resuming. A verified read alone cannot finalize the pass.
 
+### Durable state and receipt
+
+Core owns the schema of record. Before enablement, the Core producer must
+identify the exact versioned migration in `src/state-migrations/` and its
+reader/writer contract in the occurrence ledger. Reuse the occurrence key
+`(task_id, scheduled_for)`. The Trips state contract is version 1 and records
+the admitted attempt and worker, the verified Gmail binding, the one-way open
+and close claims, the private pinned Trips binding when known, and separate
+read and cleanup outcomes. The Host alone writes claims before dispatch and
+records outcomes against the same occurrence. Unknown dispatch stays claimed.
+A later attempt may inspect state but cannot reset claims or inherit access.
+
+The private version 1 receipt identifies the exact occurrence, admitted
+attempt, pinned Trips binding when known, and the separate outcomes. Read is
+`incomplete` or `complete`. Cleanup is `unverified` or `verified`. Only the
+admitted Admin Inbox or Sent consumer may read it, through the Host's scoped
+route. It must reject missing or unsupported versions and mismatched
+bindings, leaving its staged receipt and coverage unchanged. A receipt is
+evidence, not authority to open or close a tab. Do not put it in chat or
+shared agent state.
+
 ### Producer and rollout verification
 
 NanoClaw Core owns the scheduler admission, scoped browser operation, durable
@@ -81,8 +102,8 @@ close result, a partial read followed by verified cleanup, and a replaced
 Gmail target. Check the separate read and cleanup outcomes, the staged
 receipt, unchanged coverage and absence of any repeated open or close.
 Confirm interactive tools remain unavailable to scheduled workers under this
-scope. On a naturally due
-authorized Main occurrence, verify the exact private target, the rendered Trips
+scope. On a naturally due authorized Main occurrence, verify the exact private
+target, the rendered Trips
 result, and return to the original Gmail target. Verify that both Inbox and Sent
 recovery preserve staged receipts and coverage on failure. Record versions and
 outcomes without credentials or page contents. Do not force a run or widen
