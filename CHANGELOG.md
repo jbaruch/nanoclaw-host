@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.68 — 2026-12-06
+
+- Document the watchdog’s read-only latest-run outcome and private error handling.
+
 ## 0.6.67 — 2026-12-06
 
 - Define the Main-only airport parking-note refusal without enabling operational intake.
