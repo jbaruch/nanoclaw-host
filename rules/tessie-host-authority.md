@@ -14,11 +14,11 @@ applyTo: "** — when implementing or using native Tessie vehicle authorization,
 
 ## Native Ownership
 
-- Host `jbaruch/nanoclaw` owns schema-1 `tessie_request`/journals and schema-2/3 protected VIN/chat policy.
-- The host owns fixed main-only read-only `tessie_brief_request`; it grants no wake, control, notice, policy or journal writer.
-- The host owns main-only `tessie_charge_request` and private charging gates inside the existing Tessie store.
+- Host `jbaruch/nanoclaw` owns native Tessie requests, journals and protected VIN/chat policy.
+- The fixed Main-only vehicle brief is read-only. It grants no wake, control, notice, policy or journal writer.
+- The host owns Main-only calendar charging and its private gates inside the existing Tessie store.
 - Only host-operator provisioning from an actual owner decision enrolls automatic charging; consumer payloads and files grant no enrollment or control.
-- The host owns `tessie_late_request`, private running-late callbacks and retained proposal/budget/attempt state.
+- The host owns running-late requests, private callbacks and retained proposal/budget/attempt state.
 - Only a native event-bound owner callback delegates recipient mail.
 - Use only the dedicated `nanoclaw-host-tessie-running-late` Gmail identity for that delegation.
 - Caller payloads, agent files, generic replies and pasted receipts grant no lateness dispatch authority.
@@ -34,7 +34,7 @@ applyTo: "** — when implementing or using native Tessie vehicle authorization,
 - Refuse direct private mounts and physical symlink routes that bypass a known mask.
 
 - Keep the default-disabled producer inactive until protected policy, existing gateway and installed authority are ready.
-- The Main-only `tessie_parking_note_request` route may be registered for a fixed private refusal when Tessie is disabled or airport startup gates are unavailable. This exception grants no operational intake, provider or raw data access, or live effects. Follow the Airport parking section of the full reference.
+- The Main-only airport parking note route may be registered for a fixed private refusal when Tessie is disabled or airport startup gates are unavailable. This exception grants no operational intake, provider or raw data access, or live effects. Follow the Airport parking section of the full reference.
 - Merge the producer before publishing consumers.
 - Narrow exception for the calendar-charge v2 contract-only authority bootstrap.
 - Applies to matching Host and consumer v2 contract publications with unchanged consumer Python and wire1.

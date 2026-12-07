@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.72 — 2026-12-07
+
+- Keep duplicated Tessie interface details in required references while preserving all authority and verification rules.
+
 ## 0.6.71 — 2026-12-07
 
 - Renew the shared publisher pins while preserving publication on each merge.
