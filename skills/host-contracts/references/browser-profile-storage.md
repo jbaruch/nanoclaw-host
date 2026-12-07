@@ -66,10 +66,13 @@ and verified, the scheduled route remains unavailable.
 
 ### Durable state and receipt
 
-Core owns the schema of record. Before enablement, the Core producer must
-identify the exact versioned migration in `src/state-migrations/` and its
-reader/writer contract in the occurrence ledger. Reuse the occurrence key
-`(task_id, scheduled_for)`. The Trips state contract is version 1 and records
+Core owns the versioned Trips claim schema on the existing Host-private
+browser state volume. The shared occurrence ledger proves which attempt is
+running, not whether an open or close may be replayed. Keep one authoritative
+claim record per `(task_id, scheduled_for)`, outside agent mounts. Before
+enablement, document its format, reader, writer and migration behavior. Refuse
+unknown versions. Do not migrate or reset a claim on retry. The Trips state
+contract is version 1 and records
 the admitted attempt and worker, the verified Gmail binding, the one-way open
 and close claims, the private pinned Trips binding when known, and separate
 read and cleanup outcomes. The Host alone writes claims before dispatch and
