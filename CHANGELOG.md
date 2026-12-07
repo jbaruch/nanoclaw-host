@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.74 — 2026-12-07
+
+- Specify the already reviewed private Trips claim storage contract and keep the consumer receipt at v1.
+
 ## 0.6.73 — 2026-12-07
 
 - Read scheduling declaration fields on demand without changing admission or review requirements.
