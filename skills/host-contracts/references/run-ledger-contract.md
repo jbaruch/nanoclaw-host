@@ -126,11 +126,11 @@ The Host authority, Core runtime and Admin readers ship separately. Follow
 3. Before migration 35, verify a consistent pre-migration backup. Deploy the
    rollback reader that applies migration 35 and still writes only v1. Verify
    it as the recoverable incumbent against the migrated database and retained
-   versions before enabling any v2 writer. A schema-34 build is not a rollback
-   target once migration 35 has run.
-4. Only then deploy the matching Core producer and MCP runner. Verify state
-   migration 35 leaves v1 history unmarked, marked claims write v2, and
-   installed readers handle a mixed ledger. Verify the private exact-ID reply,
+   versions before enabling any v2 writer. Confirm migration 35 leaves v1
+   history unmarked. A schema-34 build is not a rollback target once migration
+   35 has run.
+4. Only then deploy the matching Core producer and MCP runner. Verify marked
+   claims write v2 and installed readers handle a mixed ledger. Verify the private exact-ID reply,
    unchanged legacy shape and unavailable paths before enabling the history
    consumer.
 
