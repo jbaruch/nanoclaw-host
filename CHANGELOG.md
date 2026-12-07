@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.73 — 2026-12-07
+
+- Read scheduling declaration fields on demand without changing admission or review requirements.
+
 ## 0.6.72 — 2026-12-07
 
 - Keep duplicated Tessie interface details in required references while preserving all authority and verification rules.

@@ -5,18 +5,20 @@ applyTo: "**/* — when creating or reviewing scheduled tasks, including cadence
 
 # Scheduled Task Model and Pre-Gate
 
+Read `skills/host-contracts/references/rules/scheduled-task-gate.md` before creating or reviewing a scheduled task. If unavailable, stop.
+
 ## Task Declarations
 
 - Persist an explicit, non-empty `agent_model` for every newly admitted scheduled task, including ad-hoc tasks and one-shots. Bind it before persistence rather than leaving it to a runtime default. This requirement does not rewrite historical rows.
-- Declare the applicable schedule explicitly. Cadence `SKILL.md` frontmatter declares `cadence` and `agentModel`.
+- Declare the applicable schedule explicitly. Cadence skills must declare both the schedule and the model.
 - Require an explicit, non-empty `agentModel` in ordinary `schedule_task` requests.
 - Include the explicit model in the action presented on every new exact owner approval card for scheduling.
-- Declare `script` when a precheck is required, using a skill-relative path in cadence frontmatter. A registry row may have `script=null` when no precheck is required.
+- Declare `script` when a precheck is required.
 - This gate does not relax any explicit requirements for ad-hoc work or idempotency.
 
 ## Model Omission
 
-- The Host resolves and persists the destination's effective scheduled model at admission for qualifying model-less requests. Record the model as implicit (`agent_model_implicit=1`) and not owner-approved (`agent_model_approved=0`).
+- The Host resolves and persists the destination's effective scheduled model at admission for qualifying model-less requests. Record the model as implicit and not owner-approved.
 - Narrow exception for verified current Admin model-less requests.
   1. Verify that an existing Admin request path currently submits the request without `agentModel`.
   2. The caller does not select a model.
