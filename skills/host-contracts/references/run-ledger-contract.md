@@ -67,7 +67,7 @@ or replay authority from the marker.
 - `jbaruch/nanoclaw-admin` heartbeat precheck: skips a missed-task recovery the ledger covers
 - `jbaruch/nanoclaw-admin` system-audit: reports unverified sends
 - `jbaruch/nanoclaw-admin` Socials: identifies the current scheduled occurrence for X discovery
-- Each reader names the versions it accepts and counts only rows of those versions
+- The compatibility revisions of these readers accept occurrence versions 1 and 2. This authorizes the named readers to interpret both versions without changing their queries, evidence scope or independent fallback behavior. Legacy installations may still accept only v1.
 - A row of another version is no usable prior state for that reader, and the reader says so
 - A missing table or column, or a query error, makes the ledger unreadable: heartbeat decides on the follow_me cursors alone and says so on stderr; system-audit records an `audit_errors` entry
 - Readers are read-only and never migrate
@@ -94,39 +94,43 @@ The NanoClaw host scheduler owns `task_occurrence_unverified_sends` in the same 
 
 ### Calendar reminder repair
 
-- The Admin Calendar precheck opens the native database with SQLite `mode=ro`. For each version-1 `scheduled_reminders` row, it checks for an occurrence with that row's exact `task_id`, even if the scheduled task is gone. It requires only `task_id` and `schema_version` from the ledger. A version-1 row in any state means the scheduler claimed an attempt before delivery. Delivery remains unproven. [Scheduler dispatch](https://github.com/jbaruch/nanoclaw/blob/8da4b49ec02af1bc20e410de726f64a0234fbdc7/src/task-scheduler.ts#L863-L890)
-- A matching claim, a matching legacy run log (see [Task Run Log Reader](rules/task-run-log-reader.md#calendar-reminder-repair)), a completed once-task, or a non-NULL `scheduled_tasks.last_run` or `last_result` excludes the reminder from task-drift repair. If any matching occurrence has a version other than 1, the precheck writes the event ID and unsupported version to stderr and holds that reminder while checking the others. Independent Calendar changes can still wake the agent. [Precheck query and diagnostic](https://github.com/jbaruch/nanoclaw-admin/blob/7f7193957f3a3231780c9e77eca1d08ca1933ff3/skills/check-calendar/scripts/check-calendar-precheck.py#L128-L160)
+- The Admin Calendar precheck opens the native database with SQLite `mode=ro`. For each version-1 `scheduled_reminders` row, it checks for an occurrence with that row's exact `task_id`, even if the scheduled task is gone. It requires only `task_id` and `schema_version` from the ledger. A version-1 or version-2 row in any state means the scheduler claimed an attempt before delivery. Delivery remains unproven. [Scheduler dispatch](https://github.com/jbaruch/nanoclaw/blob/8da4b49ec02af1bc20e410de726f64a0234fbdc7/src/task-scheduler.ts#L863-L890)
+- A matching claim, a matching legacy run log (see [Task Run Log Reader](rules/task-run-log-reader.md#calendar-reminder-repair)), a completed once-task, or a non-NULL `scheduled_tasks.last_run` or `last_result` excludes the reminder from task-drift repair. If any matching occurrence has a version other than 1 or 2 (including NULL), the precheck writes the event ID and unsupported version to stderr and holds that reminder while checking the others. Independent Calendar changes can still wake the agent. [Legacy v1-only precheck and diagnostic](https://github.com/jbaruch/nanoclaw-admin/blob/7f7193957f3a3231780c9e77eca1d08ca1933ff3/skills/check-calendar/scripts/check-calendar-precheck.py#L128-L160)
+- The manual reminder removal helper checks the same exact task ID under its write transaction before clearing the reminder binding. A v1 or v2 occurrence blocks removal without proving delivery. An unknown or NULL version, missing required schema, or read failure also retains the binding.
 - Missing required schema or a failed read leaves repair unavailable. The precheck reports the SQLite error on stderr and exits 1 without a wake payload. [Reader SQL and error path](https://github.com/jbaruch/nanoclaw-admin/blob/7f7193957f3a3231780c9e77eca1d08ca1933ff3/skills/check-calendar/scripts/check-calendar-precheck.py#L135-L197)
 - The precheck selects candidates only. The host rechecks dispatch history for the recorded, current stable and previous stable task IDs inside the per-event write transaction, so a claim made after the precheck can still block rearming. [Host history query](https://github.com/jbaruch/nanoclaw/blob/8da4b49ec02af1bc20e410de726f64a0234fbdc7/src/host-plugins/calendar-reminders.ts#L450-L485) · [Transaction](https://github.com/jbaruch/nanoclaw/blob/8da4b49ec02af1bc20e410de726f64a0234fbdc7/src/host-plugins/calendar-reminders.ts#L795-L818)
 
 ### Socials scheduled X discovery
 
 - The Admin Socials reader runs only for `x-poll --scheduled`, after the existing registered Main and owner identity checks. It requires the Host-provided `NANOCLAW_GROUP_FOLDER` and opens `/workspace/store/messages.db` with SQLite `mode=ro`.
-- Read `scheduled_for` and `schema_version` from `task_occurrences` where `task_id` is exactly `cadence-registry::<group>::tessl__social`, `group_folder` is exactly that same group, and `state = 'running'`. Read up to two matches without filtering by version. Require exactly one match, then require version 1 and a valid UTC ISO timestamp with exactly three fractional digits and a literal `Z`. Use that exact `scheduled_for` as the occurrence key.
+- Read `scheduled_for` and `schema_version` from `task_occurrences` where `task_id` is exactly `cadence-registry::<group>::tessl__social`, `group_folder` is exactly that same group, and `state = 'running'`. Read up to two matches without filtering by version. Require exactly one match, then require version 1 or 2 and a valid UTC ISO timestamp with exactly three fractional digits and a literal `Z`. Use that exact `scheduled_for` as the occurrence key.
 - Missing group identity, zero matches, multiple matches (even across versions), unsupported version, malformed timestamp, or an unreadable ledger makes scheduled X discovery unavailable. Report the reason in the poll's `unavailable` result and skip xAI discovery. Independent X DM polling continues. Manual `x-poll` does not consult the ledger or run xAI discovery.
 - The occurrence key identifies a scheduler claim. It is not proof of completion, delivery, or approval. Admin owns its discovery claim in Socials state and persists it before calling xAI. An equal or older occurrence does not trigger another call. The reader never writes or migrates the Host ledger.
 
-[Admin #1096 implementation](https://github.com/jbaruch/nanoclaw-admin/blob/3180f39f33a6432e6e8fb4fb0eae2915210bf510/skills/social/scripts/social.py#L1130-L1222)
+[Legacy v1-only Admin #1096 implementation](https://github.com/jbaruch/nanoclaw-admin/blob/3180f39f33a6432e6e8fb4fb0eae2915210bf510/skills/social/scripts/social.py#L1130-L1222)
 
 ## Rollout
 
 The Host authority, Core runtime and Admin readers ship separately. Follow
-`coding-policy: stateful-artifacts` Cross-Pipeline Schema Bumps. The v1 checks
-documented above describe legacy readers, not proof that any installed reader
-accepts v2.
+`coding-policy: stateful-artifacts` Cross-Pipeline Schema Bumps. The compatibility contract above does not prove any installed reader accepts v2. Verify the installed readers before enabling v2 writes.
 
 1. Publish, install and verify the Host ledger and exact-task IPC contracts.
    Keep the history consumer disabled.
 2. Publish, install and verify Admin compatibility with both retained v1 and
-   new v2 before starting Core with migration 35. Check Calendar reminder
+   new v2 before enabling Core v2 writes. Check Calendar reminder
    precheck and removal, heartbeat suppression, system-audit counts and
    evidence joins, and scheduled Socials discovery. Preserve each reader's
    unsupported-version and unreadable-ledger behavior. An old reader can
    lose a heartbeat suppression, add an audit finding, hold Calendar repair,
    or skip scheduled Socials discovery.
-3. Only then deploy the matching Core producer and MCP runner. Verify state
-   migration 35 leaves v1 history unmarked, marked claims write v2, and
-   installed readers handle a mixed ledger. Verify the private exact-ID reply,
+3. Before migration 35, verify a consistent pre-migration backup. Deploy the
+   rollback reader that applies migration 35 and still writes only v1. Verify
+   it as the recoverable incumbent against the migrated database and retained
+   versions before enabling any v2 writer. Confirm migration 35 leaves v1
+   history unmarked. A schema-34 build is not a rollback target once migration
+   35 has run.
+4. Only then deploy the matching Core producer and MCP runner. Verify marked
+   claims write v2 and installed readers handle a mixed ledger. Verify the private exact-ID reply,
    unchanged legacy shape and unavailable paths before enabling the history
    consumer.
 

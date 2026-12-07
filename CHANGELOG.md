@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.76 — 2026-12-07
+
+- Define mixed v1/v2 occurrence reader compatibility and require a verified v1-writing rollback incumbent before enabling the v2 producer.
+
 ## 0.6.75 — 2026-12-07
 
 - Release the scheduler incarnation and exact-task retained failure history contracts through ACR. Both channels declare the same release version, and ACR publication does not wait on the Tessl job.
