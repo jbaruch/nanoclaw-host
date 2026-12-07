@@ -68,7 +68,16 @@ status is a receipt.
   proposed bytes. Use the original handoff for byte verification. If the
   owner explicitly asked to verify a PR, report that no PR was submitted
   instead.
-- For an invalid, mismatched, or unknown receipt, an expired, stale, refused,
+- `expired_unused` has no URL or `files` field. Only the Host may return it
+  after it matches the exact original card, owner, and chat scope and verifies
+  a durable expiry at or after the deadline with no claim or outcome. The
+  deadline alone does not prove expiry, and an inconclusive lookup or contested
+  transition is unavailable. Readback executes no approval. Keep the proposals
+  pending and clear only the outstanding attempt for that exact expired card.
+  A later explicit owner request may prepare a fresh card for eligible IDs
+  after reconciling other attempts. Never retry automatically or reuse the
+  expired approval.
+- For an invalid, mismatched, or unknown receipt, any other expired, stale, refused,
   or failed card, unconfirmed delivery, or any tool error, leave approvals
   pending. A refusal is not a proposal rejection. Reconcile the existing card
   and any PR before a new owner-requested attempt. Do not automatically retry.
