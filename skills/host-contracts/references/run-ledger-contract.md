@@ -5,11 +5,11 @@ Authority-of-record for `task_occurrences` in `/workspace/store/messages.db`, th
 ## Owner and schema
 
 - Owner: the `jbaruch/nanoclaw` scheduler, through `src/db-task-occurrences.ts` and its state migrations; no container skill writes or migrates the table
-- Schema of record: `src/state-migrations/state-022-task-occurrences.ts` and `state-024-task-occurrences-schema-version.ts` in `jbaruch/nanoclaw`
+- Schema of record: Core state migrations `state-022-task-occurrences.ts` (base table), `state-024-task-occurrences-schema-version.ts` (v1 record version), and `state-035-task-incarnations.ts` (additive provenance columns and index in the v2 writer candidate)
 - One row per occurrence, keyed `(task_id, scheduled_for)`; `scheduled_for` is the task's `next_run` at dispatch
 - A cadence-registry task's `task_id` is `cadence-registry::<group>::tessl__<skill>`
 - Every timestamp is UTC ISO with milliseconds and `Z` (`2026-10-19T12:00:00.000Z`)
-- Every record carries `schema_version` 1; a shape change bumps it in a new state migration
+- Every record carries an integer `schema_version`. Version 1 is the legacy shape. Version 2 adds attempt provenance without changing the occurrence key or replay fence. Database migration 35, ledger record version 2, and the IPC history reply version 1 are independent. This defines the candidate contract, not deployed support.
 
 ## Record fields
 
@@ -24,9 +24,43 @@ Authority-of-record for `task_occurrences` in `/workspace/store/messages.db`, th
 | `error` | TEXT | NULL on `running` and `completed` |
 | `delivered_message_ids` | TEXT | JSON array of channel message ids; `[]` by default |
 | `unverified_sends` | INTEGER | authoritative count of send outcomes without a usable message ID; 0 by default |
+| `schema_version` | INTEGER | NOT NULL, SQL default 1 even after state migration 35. The writer explicitly writes 2 when claiming an attempt with a dispatch incarnation. |
+| `task_incarnation` | TEXT | Nullable, defaults to NULL. Absent before migration 35 and NULL for retained v1 rows. An attributable v2 claim stores the dispatch definition's marker. A NULL marker is never attributable, regardless of version. |
 
 - `completed` is final; a retry restarts a `failed`, `killed` or `unknown` occurrence as `running` and counts `attempts`
 - `unknown` means the host stopped before the run finished, never success
+
+### Incarnation lifecycle (v2 writer candidate)
+
+State migration 35 adds nullable `task_incarnation` columns to
+`scheduled_tasks` and `task_occurrences`, and indexes occurrences by
+`(task_id, group_folder, task_incarnation, scheduled_for)`. It assigns each
+existing task definition a marker but does not backfill or relabel occurrences.
+The migration and the definition's AFTER INSERT trigger generate opaque
+32-character lowercase hexadecimal strings (`^[0-9a-f]{32}$`) using
+`lower(hex(randomblob(16)))`. The trigger covers explicit scheduling and
+cadence insertion. Updates, including cadence reconciliation that edits
+`created_at`, keep the marker. Deletion and reinsertion, including recreation
+after cancellation or pruning, get a fresh marker even for the same ID.
+The marker is Host-owned and is not exposed in the history reply.
+
+`beginTaskOccurrence` in `src/db-task-occurrences.ts` is the claim writer.
+It stamps the dispatch marker and version 2 together when inserting or
+reclaiming a row for a new attempt with a marker. Reclaiming a v1 row this
+way records the new attempt, not provenance for the old one. A markerless
+insert writes v1 with NULL. A markerless reclaim stores NULL and preserves the
+existing version. Completed rows and restart-interrupted rows with send
+evidence retain their replay protection. Progress, send accounting, terminal
+writes and restart recovery update supported rows in place without upgrading
+their version or assigning provenance. Auxiliary evidence record versions
+are unchanged.
+
+The candidate Host [exact-task history reader](group-ipc-snapshots.md#retained-work-evidence-failures)
+scopes by task ID, stored group and current marker. It validates scoped rows
+against ledger versions 1 and 2 before projecting only attributable v2
+failures. Unmarked rows and earlier incarnations are outside that scope.
+Other ledger readers use their own version checks and do not acquire history
+or replay authority from the marker.
 
 ## Readers
 
@@ -76,6 +110,31 @@ The NanoClaw host scheduler owns `task_occurrence_unverified_sends` in the same 
 
 ## Rollout
 
-- Owner and readers ship through separate pipelines: the host deploy and the admin plugin publish
-- A version bump follows `coding-policy: stateful-artifacts` Cross-Pipeline Schema Bumps
-- On a version bump, heartbeat can drop a suppression, system-audit can add a finding, Calendar holds reminders with unsupported occurrences, and Socials reports scheduled X discovery unavailable for an unsupported occurrence.
+The Host authority, Core runtime and Admin readers ship separately. Follow
+`coding-policy: stateful-artifacts` Cross-Pipeline Schema Bumps. The v1 checks
+documented above describe legacy readers, not proof that any installed reader
+accepts v2.
+
+1. Publish, install and verify the Host ledger and exact-task IPC contracts.
+   Keep the history consumer disabled.
+2. Publish, install and verify Admin compatibility with both retained v1 and
+   new v2 before starting Core with migration 35. Check Calendar reminder
+   precheck and removal, heartbeat suppression, system-audit counts and
+   evidence joins, and scheduled Socials discovery. Preserve each reader's
+   unsupported-version and unreadable-ledger behavior. An old reader can
+   lose a heartbeat suppression, add an audit finding, hold Calendar repair,
+   or skip scheduled Socials discovery.
+3. Only then deploy the matching Core producer and MCP runner. Verify state
+   migration 35 leaves v1 history unmarked, marked claims write v2, and
+   installed readers handle a mixed ledger. Verify the private exact-ID reply,
+   unchanged legacy shape and unavailable paths before enabling the history
+   consumer.
+
+For rollback, disable the history consumer first. If the producer must be
+reverted, stop v2 claims and use a Core build verified against the migrated
+database and retained versions. Keep v1/v2 readers installed while any v2
+rows remain. Do not relabel v2 as v1, strip provenance, or remove the migration
+to force a downgrade. Reverting binaries alone does not undo the migration
+or make a v1-only build safe. A full rollback to v1-only requires compatible
+state established through the owner's recovery procedure, with the replay
+fence preserved, before reverting readers.

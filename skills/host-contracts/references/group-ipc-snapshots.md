@@ -248,16 +248,16 @@ no-ID diagnostic listing is unchanged.
 ```
 
 The history object and occurrence entries have exactly the keys shown.
-The Host checks up to 500 scoped rows across all outcomes and ledger versions,
+The Core #1866 candidate checks up to 500 scoped rows across all outcomes and ledger versions,
 plus one to detect overflow. Every scoped row must have a ledger schema version
 explicitly supported by the installed producer and a canonical `scheduled_for`
 key before filtering. The [Run Ledger contract](run-ledger-contract.md) defines
-the persisted schema, but a ledger contract change does not add producer support.
-Verify acceptance of retained and newly written row versions independently from
-the reply version above. Emit only retained
-`failed` rows whose error begins with the exact case-sensitive
+the persisted marker, its lifecycle and the rollout gates. The candidate
+accepts ledger versions 1 and 2 for scoped validation and emits only
+attributable v2 `failed` rows whose error begins with the exact case-sensitive
 `evidence-check:` prefix, ordered by ascending `scheduled_for`. No raw
-error, result or evidence text is added. Deduplicate overlapping windows by
+error, result, evidence text or incarnation marker is added. The reply stays
+version 1. Deduplicate overlapping windows by
 the exact `(task_id, scheduled_for)` pair. A later successful occurrence does
 not erase an earlier failure, but a superseded attempt at the same occurrence
 is not retained as separate history.
@@ -274,12 +274,9 @@ history or unsupported history version is unavailable, never an empty
 success. An explicit empty version-1 array means only that no matching
 retained, attributable failures were found in that window.
 
-Publish and install this Host authority. Before deploying a producer that writes
-a new ledger version, verify the installed Calendar reminder readers accept both
-the retained and new versions. Deploy and verify the matching Host producer and
-MCP runner before enabling any history consumer. Verify the
-private exact-ID reply, legacy shape, and unavailable behavior in the installed
-cohort. If support is missing or rolled back, keep the consumer inactive.
+Follow the [Run Ledger rollout and rollback order](run-ledger-contract.md#rollout).
+This contract does not establish installed producer or reader support.
+If support is missing or rolled back, keep the consumer inactive.
 This is read-only diagnostic evidence, not complete history, absence, success
 or delivery proof. It grants no scheduling, retry, replay, send or other action
 authority and does not change snapshot schemas, mounts, access or the ledger.
