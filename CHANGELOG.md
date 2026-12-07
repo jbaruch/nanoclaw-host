@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.71 — 2026-12-07
+
+- Renew the shared publisher pins while preserving publication on each merge.
+
 ## 0.6.68 — 2026-12-06
 
 - Document the watchdog’s read-only latest-run outcome and private error handling.
