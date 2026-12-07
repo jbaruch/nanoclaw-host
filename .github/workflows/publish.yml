@@ -38,6 +38,8 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.sha }}
+      - name: Verify ACR release intent
+        run: python3 -m unittest discover -s tests -p test_acr_release_intent.py
       - name: Check for an explicit ACR version bump
         id: release
         env:
