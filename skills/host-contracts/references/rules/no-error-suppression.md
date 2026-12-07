@@ -29,6 +29,14 @@ alwaysApply: true
 
 ## Private notification retention diagnostics
 
+- Applies only to the co-shipped `jbaruch/nanoclaw-admin` pair described in
+  [Same-channel LinkedIn retention contract](https://github.com/jbaruch/nanoclaw-admin/blob/08824c8f2440112778e28bc46108af04650dde31/skills/email-surface/references/social-notification.md#same-channel-linkedin-retention-contract).
+  The caller is `skills/email-surface/scripts/list-pending-emails.py`
+  (`linkedin_owner_command`, `retain_linkedin`), and the target is
+  `skills/social/scripts/social.py linkedin-delivery retain` in the same install
+  channel. The [caller tests](https://github.com/jbaruch/nanoclaw-admin/blob/08824c8f2440112778e28bc46108af04650dde31/tests/test_list_pending_emails.py)
+  cover that lookup and failure behavior. The pinned candidate documents the
+  contract for review. This rule does not make that candidate installed.
 - For Email Surface invoking the same-channel Socials LinkedIn retention helper, preserve the actual exit or timeout, the helper's bounded allowlisted failure stage and reason, and a fixed repair action. Preserve any verified OS errno.
 - The helper may format these facts before they enter cross-skill logs. Never copy an arbitrary error line containing or potentially embedding private notification data. If the helper produces no recognized diagnostic, report that detail as unavailable, retain the exact failure status and name the repair action. Do not infer a cause.
 - A terminal helper failure stays non-zero and visible. Report retention as degraded and withhold only affected candidates, without suppressing unrelated mail. Tests must cover timeout, unknown output, refusing to log private inputs and preserving unrelated mail.
