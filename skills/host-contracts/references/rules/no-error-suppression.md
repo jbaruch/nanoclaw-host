@@ -26,11 +26,12 @@ alwaysApply: true
   3. Facts come from caller/process metadata or a validated native error form. Omit raw driver prose, URLs and arguments.
   4. Stderr or the aggregate failure message supplies a fixed repair instruction. Never infer an omitted cause.
   5. Entrypoint tests retain these facts and exclude private driver text.
+
 ## Private notification retention diagnostics
 
-- For Email Surface invoking the same-channel Socials LinkedIn retention helper, preserve the actual exit or timeout, the helper's bounded validated failure stage and reason, and a fixed repair action. Preserve any verified OS errno.
+- For Email Surface invoking the same-channel Socials LinkedIn retention helper, preserve the actual exit or timeout, the helper's bounded allowlisted failure stage and reason, and a fixed repair action. Preserve any verified OS errno.
 - The helper may format these facts before they enter cross-skill logs. Never copy an arbitrary error line containing or potentially embedding private notification data. If the helper produces no recognized diagnostic, report that detail as unavailable, retain the exact failure status and name the repair action. Do not infer a cause.
-- Keep retention visibly failed and withhold only the affected candidates. Tests must cover timeout, unknown output, refusing to log private inputs and preserving unrelated mail.
+- A terminal helper failure stays non-zero and visible. Report retention as degraded and withhold only affected candidates, without suppressing unrelated mail. Tests must cover timeout, unknown output, refusing to log private inputs and preserving unrelated mail.
 - All other commands retain their exit code and safely redacted error output.
 
 ## Scope
