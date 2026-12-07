@@ -72,14 +72,22 @@ existing Host-only `browser-tab-state` volume
 occurrence ledger proves which attempt is running, not whether a browser
 operation may be replayed. The occurrence digest is SHA-256 of the JSON array
 `["occurrence", task_id, scheduled_for]`, using the exact ledger values.
-Each record requires `schema_version: 1`, its `stage`, and `binding` as a
-lowercase hexadecimal SHA-256 digest. The five stages are:
+Every stage is a JSON object with exactly three required keys, no extra
+stage payload and no field defaults. `schema_version` is the integer `2`,
+`stage` is the string `open`, `pin`, `read`, `close`, or `cleanup` matching
+the filename, and `binding` is a 64-character lowercase hex string. The
+following digest inputs are encoded as compact UTF-8 JSON arrays of strings:
 
-- `open` spends the one open claim and binds the group, admitted attempt
-  number and start time, worker, and original Gmail session and target.
-- `pin` binds the verified Trips session and target. `read`, `close`, and
-  `cleanup` use that exact binding. `read` records complete coverage, `close`
-  spends the one close claim, and `cleanup` records verified target absence.
+- For a tab, hash `["tab", sessionId, targetId]` with SHA-256. Both IDs are
+  the exact verified native values.
+- For `open`, hash `["admission", groupFolder, attempt, startedAt, workerId,
+  gmailTabDigest]`. `attempt` is the decimal string of the positive attempt
+  number. `startedAt` is the exact admitted ledger timestamp. This stage
+  spends the occurrence's open claim.
+- For `pin`, `read`, `close`, and `cleanup`, use the verified Trips tab
+  digest, not the Gmail tab digest. Those stages respectively pin the exact
+  target, record complete coverage, spend the close claim, and record
+  verified target absence.
 
 An absent claim stage is unspent. An absent `read` means incomplete and an
 absent `cleanup` means unverified. Only Core reads and writes the store.
@@ -87,7 +95,10 @@ Publish each stage atomically without replacing an existing stage, and
 persist the open and close claims before dispatch. Unknown dispatch stays
 claimed. A later attempt cannot reset claims or inherit access. Refuse
 dispatch on invalid, unreadable, inconsistent, or unsupported state rather
-than treating it as absent. Version 1 accepts no legacy format. For future
+than treating it as absent. The previous version 1 occurrence-ledger design was never activated.
+Do not import unverified state from that draft or change the independent
+version 1 consumer receipt. If prior-version claim state is found, refuse
+activation until the Core owner accounts for its consumed claims. For future
 versions, Core alone migrates recognized older records before dispatch,
 preserving all occurrence keys and spent claims. Unsuccessful migration
 keeps dispatch unavailable. Neither a retry nor a consumer may clear or
