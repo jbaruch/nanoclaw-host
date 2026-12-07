@@ -96,6 +96,7 @@ The NanoClaw host scheduler owns `task_occurrence_unverified_sends` in the same 
 
 - The Admin Calendar precheck opens the native database with SQLite `mode=ro`. For each version-1 `scheduled_reminders` row, it checks for an occurrence with that row's exact `task_id`, even if the scheduled task is gone. It requires only `task_id` and `schema_version` from the ledger. A version-1 or version-2 row in any state means the scheduler claimed an attempt before delivery. Delivery remains unproven. [Scheduler dispatch](https://github.com/jbaruch/nanoclaw/blob/8da4b49ec02af1bc20e410de726f64a0234fbdc7/src/task-scheduler.ts#L863-L890)
 - A matching claim, a matching legacy run log (see [Task Run Log Reader](rules/task-run-log-reader.md#calendar-reminder-repair)), a completed once-task, or a non-NULL `scheduled_tasks.last_run` or `last_result` excludes the reminder from task-drift repair. If any matching occurrence has a version other than 1 or 2 (including NULL), the precheck writes the event ID and unsupported version to stderr and holds that reminder while checking the others. Independent Calendar changes can still wake the agent. [Legacy v1-only precheck and diagnostic](https://github.com/jbaruch/nanoclaw-admin/blob/7f7193957f3a3231780c9e77eca1d08ca1933ff3/skills/check-calendar/scripts/check-calendar-precheck.py#L128-L160)
+- The manual reminder removal helper checks the same exact task ID under its write transaction before clearing the reminder binding. A v1 or v2 occurrence blocks removal without proving delivery. An unknown or NULL version, missing required schema, or read failure also retains the binding.
 - Missing required schema or a failed read leaves repair unavailable. The precheck reports the SQLite error on stderr and exits 1 without a wake payload. [Reader SQL and error path](https://github.com/jbaruch/nanoclaw-admin/blob/7f7193957f3a3231780c9e77eca1d08ca1933ff3/skills/check-calendar/scripts/check-calendar-precheck.py#L135-L197)
 - The precheck selects candidates only. The host rechecks dispatch history for the recorded, current stable and previous stable task IDs inside the per-event write transaction, so a claim made after the precheck can still block rearming. [Host history query](https://github.com/jbaruch/nanoclaw/blob/8da4b49ec02af1bc20e410de726f64a0234fbdc7/src/host-plugins/calendar-reminders.ts#L450-L485) · [Transaction](https://github.com/jbaruch/nanoclaw/blob/8da4b49ec02af1bc20e410de726f64a0234fbdc7/src/host-plugins/calendar-reminders.ts#L795-L818)
 
@@ -116,14 +117,18 @@ The Host authority, Core runtime and Admin readers ship separately. Follow
 1. Publish, install and verify the Host ledger and exact-task IPC contracts.
    Keep the history consumer disabled.
 2. Publish, install and verify Admin compatibility with both retained v1 and
-   new v2 before enabling Core v2 writes. A verified rollback-reader build may
-   install migration 35 first if it continues to write only v1. Check Calendar reminder
+   new v2 before enabling Core v2 writes. Check Calendar reminder
    precheck and removal, heartbeat suppression, system-audit counts and
    evidence joins, and scheduled Socials discovery. Preserve each reader's
    unsupported-version and unreadable-ledger behavior. An old reader can
    lose a heartbeat suppression, add an audit finding, hold Calendar repair,
    or skip scheduled Socials discovery.
-3. Only then deploy the matching Core producer and MCP runner. Verify state
+3. Before migration 35, verify a consistent pre-migration backup. Deploy the
+   rollback reader that applies migration 35 and still writes only v1. Verify
+   it as the recoverable incumbent against the migrated database and retained
+   versions before enabling any v2 writer. A schema-34 build is not a rollback
+   target once migration 35 has run.
+4. Only then deploy the matching Core producer and MCP runner. Verify state
    migration 35 leaves v1 history unmarked, marked claims write v2, and
    installed readers handle a mixed ledger. Verify the private exact-ID reply,
    unchanged legacy shape and unavailable paths before enabling the history
