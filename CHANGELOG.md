@@ -2,7 +2,7 @@
 
 ## 0.6.75 — 2026-12-07
 
-- Release the scheduler incarnation and exact-task retained failure history contracts through ACR. Future ACR releases require an explicit manifest version bump independent of Tessl publication.
+- Release the scheduler incarnation and exact-task retained failure history contracts through ACR. Both channels declare the same release version, and ACR publication does not wait on the Tessl job.
 
 ## 0.6.74 — 2026-12-07
 

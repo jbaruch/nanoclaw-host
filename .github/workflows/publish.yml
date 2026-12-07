@@ -20,8 +20,7 @@ jobs:
       TESSL_TOKEN: ${{ secrets.TESSL_TOKEN }}
     with:
       skill-review-credit-outage: skip
-      publish-mode: auto-bump
-      sync-acr-manifest: false
+      publish-mode: as-is
 
   acr:
     # The legacy Tessl channel must not gate ACR publication.

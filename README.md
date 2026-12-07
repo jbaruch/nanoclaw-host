@@ -30,11 +30,10 @@ link. ACR does not install a separate `rules/` tree for Claude Code.
 
 ## Host publication
 
-For an ACR release, set an unused version higher than the published versions
-in `agent-plugin.yaml` and record it in the changelog. The ACR job runs
-independently of Tessl and publishes the exact pushed commit only when that
-push increases the ACR manifest version. Tessl manages its own
-`.tessl-plugin/plugin.json` version without rewriting the ACR manifest.
+For a Host release, set the same unused version in `agent-plugin.yaml`,
+`.tessl-plugin/plugin.json`, and the changelog. Tessl publishes that version
+as-is. The ACR job publishes the exact pushed commit only when that push
+increases the ACR manifest version. Neither publication job waits for the other.
 
 To retry a transient ACR failure, rerun only the failed ACR job for the same
 commit. If its tag already names another commit, leave it intact and prepare a
