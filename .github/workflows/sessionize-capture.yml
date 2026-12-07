@@ -19,3 +19,4 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
+      - run: python3 tests/test_acr_release_intent.py

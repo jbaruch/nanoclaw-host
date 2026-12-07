@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.75 — 2026-12-07
+
+- Release the scheduler incarnation and exact-task retained failure history contracts through ACR. Future ACR releases require an explicit manifest version bump independent of Tessl publication.
+
 ## 0.6.74 — 2026-12-07
 
 - Specify the already reviewed private Trips claim storage contract and keep the consumer receipt at v1.
