@@ -15,7 +15,7 @@ jobs:
     permissions:
       id-token: write
       contents: write
-    uses: jbaruch/coding-policy/.github/workflows/publish-plugin.yml@edb984e4b62e4b86d1022969d799320d2c8f6bea # main
+    uses: jbaruch/coding-policy/.github/workflows/publish-plugin.yml@464ad35cca946798b5396b1ae7e173e5dc172dea # main
     secrets:
       TESSL_TOKEN: ${{ secrets.TESSL_TOKEN }}
     with:
@@ -45,7 +45,7 @@ jobs:
       - name: Build pinned ACR publisher
         working-directory: .test-dependencies/acr
         run: go build -o "$RUNNER_TEMP/acr" ./cmd/acr
-      - uses: jbaruch/coding-policy/.github/actions/publish-acr@edb984e4b62e4b86d1022969d799320d2c8f6bea # main
+      - uses: jbaruch/coding-policy/.github/actions/publish-acr@464ad35cca946798b5396b1ae7e173e5dc172dea # main
         env:
           GH_TOKEN: ${{ github.token }}
         with:
