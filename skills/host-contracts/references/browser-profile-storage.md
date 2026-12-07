@@ -25,6 +25,70 @@
 - Retain approved sessions and saved passwords until the operator removes them or the website expires or revokes them.
 - Never clear authentication on a recurring schedule or routine deployment.
 
+## Scheduled Main Work Inboxes Trips read
+
+This section defines a contract for a future NanoClaw producer. It does not
+enable the route or change browser permissions. Until the producer is deployed
+and verified, the scheduled route remains unavailable.
+
+- Only the NanoClaw Host may issue the scoped grant. At dispatch, bind it to
+  registered literal Main, the exact running Work Inboxes occurrence and attempt
+  from the Host ledger, the matching installed Admin consumer, its verified
+  standing Gmail target, and the live worker identity. Use the scheduler's
+  exact Work Inboxes task ID and `scheduled_for`, and require the current running
+  attempt. Recheck ownership on each operation. A different Main task, a
+  replacement worker or a caller presenting a copied receipt cannot use the
+  grant. A prompt, staged Gmail receipt, target ID, or browser availability
+  alone is not authority.
+- Allow one isolated task-owned open at the fixed `https://app.navan.com/`
+  entry point for the approved signed-in account's rendered Navan Trips list
+  and booking detail reads. Do not accept a caller-supplied URL, follow links
+  from mail, use site scripts or direct site API calls, or accept changes or
+  book travel. Keep the general interactive open, hold and close grant out of
+  the scheduled worker. If the Host cannot enforce the narrower scope, refuse.
+- Atomically persist the one open claim against `(task_id, scheduled_for)`
+  before browser dispatch. Concurrent requests for the occurrence share this limit.
+  A new attempt, restart, timeout, missing result, or new request ID must not
+  permit another open. Return the exact task-owned target in a private receipt.
+  Verify ownership of that exact target in the pinned session before reading
+  and again before closing. Never adopt or replace a tab by URL. Persist the
+  close claim before sending it so a timeout or restart cannot replay it.
+- Record the rendered read and cleanup outcomes separately. A refused or
+  uncertain open, wrong account, or partial or uncertain read leaves Trips
+  incomplete even if the target closes. A verified complete read, including
+  one with no changes, remains verified if the close result is lost. Record
+  cleanup as unverified until the Host verifies the receipt-bound target is
+  gone in the pinned session. A missing session or close timeout proves
+  nothing about target removal. Never reopen Trips or resend an uncertain close.
+- Keep the Inbox or Sent receipt staged and its coverage unchanged until the
+  read is complete, cleanup is verified and the original exact Gmail binding
+  is verified before resuming. A verified read alone cannot finalize the pass.
+
+### Producer and rollout verification
+
+NanoClaw Core owns the scheduler admission, scoped browser operation, durable
+claim and private receipt. Admin Work Inboxes owns the Inbox and Sent consumer
+and its coverage state. Publishing or installing this Host contract is not
+evidence that either runtime implements it.
+
+Before enabling the route, verify the published Host contract, deployed Core
+and agent-runner revisions, and installed Admin consumer together through the
+ordinary rollout. Pair offline success and refusal tests for the occurrence,
+attempt, worker, consumer, Gmail binding and destination with receipt and
+no-replay tests after competing claims, restart or an unknown outcome. For
+both Inbox and Sent, exercise a complete no-change read followed by a lost
+close result, a partial read followed by verified cleanup, and a replaced
+Gmail target. Check the separate read and cleanup outcomes, the staged
+receipt, unchanged coverage and absence of any repeated open or close.
+Confirm interactive tools remain unavailable to scheduled workers under this
+scope. On a naturally due
+authorized Main occurrence, verify the exact private target, the rendered Trips
+result, and return to the original Gmail target. Verify that both Inbox and Sent
+recovery preserve staged receipts and coverage on failure. Record versions and
+outcomes without credentials or page contents. Do not force a run or widen
+access to obtain rollout evidence. Missing or failed verification leaves the
+route unavailable.
+
 ## Rack Mini Operator Handoff
 
 This approval applies to the operator-owned rack Mac mini hosting
