@@ -201,11 +201,86 @@ projection field, capability, visibility, mount or access boundary.
 
 For continuation verification, require installed Host authority that explicitly
 covers the opt-in and verify the matching Host and MCP runner before enabling
-the consumer. Require the fresh correlated ten-field reply and match the stored
-cycle ID to the intended cycle in addition to the other persisted fields. A
+the consumer. A continuation-only request requires the fresh correlated ten-field
+reply. If the history selector is also used, verify the eleven-field reply
+described below. Match the stored cycle ID to the intended cycle in addition to
+the other persisted fields. A
 nine-field reply, missing cycle field, `null`, or a different cycle ID leaves
 the continuation unverified even when the full prompt matches. Do not fall
 back, retry an uncertain scheduling effect or synthesize the field.
+
+### Retained work-evidence failures
+
+On `list_tasks`, opt in with `evidence_check_window: {from, to}` and a
+nonempty exact `task_id`. The window accepts exactly those two string keys.
+Without an exact ID, reject the opt-in without a diagnostic listing or Host
+IPC. The MCP runner forwards the window as `evidenceCheckWindow` on the
+existing exact-ID IPC. The Host validates it and uses the same Host-derived
+Main source, stored own-group match and request-correlated private reply to a
+known session. The caller cannot select a group or grant itself access.
+
+Both bounds must be canonical UTC timestamps in `YYYY-MM-DDTHH:mm:ss.sssZ`
+form. The window must be nonempty and at most seven 24-hour days. It includes
+`from` and excludes `to` by stored `scheduled_for`, not completion time.
+Only the Host queries the ledger, scoped to the exact task ID, stored group
+and current task incarnation. Edits retain the incarnation. Recreating an ID
+after cancellation or pruning starts a new one. Unmarked legacy rows and
+earlier incarnations are excluded, not attributed to the current task.
+
+A successful opt-in appends only `evidence_check_history` to the existing
+reply, after `continuation_cycle_id` if that field was independently requested.
+With neither opt-in, the exact-ID reply keeps its original nine fields. The
+no-ID diagnostic listing is unchanged.
+
+```json
+{
+  "evidence_check_history": {
+    "schema_version": 1,
+    "occurrences": [
+      {
+        "task_id": "example-task",
+        "scheduled_for": "2024-01-01T00:00:00.000Z",
+        "outcome": "evidence_check_failed"
+      }
+    ]
+  }
+}
+```
+
+The history object and occurrence entries have exactly the keys shown.
+The Core #1866 candidate checks up to 500 scoped rows across all outcomes and ledger versions,
+plus one to detect overflow. Every scoped row must have a ledger schema version
+explicitly supported by the installed producer and a canonical `scheduled_for`
+key before filtering. The [Run Ledger contract](run-ledger-contract.md) defines
+the persisted marker, its lifecycle and the rollout gates. The candidate
+accepts ledger versions 1 and 2 for scoped validation and emits only
+attributable v2 `failed` rows whose error begins with the exact case-sensitive
+`evidence-check:` prefix, ordered by ascending `scheduled_for`. No raw
+error, result, evidence text or incarnation marker is added. The reply stays
+version 1. Deduplicate overlapping windows by
+the exact `(task_id, scheduled_for)` pair. A later successful occurrence does
+not erase an earlier failure, but a superseded attempt at the same occurrence
+is not retained as separate history.
+
+Malformed or invalid windows, missing task incarnation, an unreadable ledger,
+overflow, unsupported ledger row versions or noncanonical keys in the scoped
+query produce an error-only private reply, not a task row or partial history.
+Missing or out-of-scope tasks and unknown or missing session stamps retain
+the generic error `Task readback unavailable for this ID and group.` The
+default session can receive only that error when the stamp is unknown or
+missing. An invalid request ID gets no reply. A timeout, error, missing
+history field (including a legacy reply), malformed
+history or unsupported history version is unavailable, never an empty
+success. An explicit empty version-1 array means only that no matching
+retained, attributable failures were found in that window.
+
+Follow the [Run Ledger rollout and rollback order](run-ledger-contract.md#rollout).
+This contract does not establish installed producer or reader support.
+If support is missing or rolled back, keep the consumer inactive.
+This is read-only diagnostic evidence, not complete history, absence, success
+or delivery proof. It grants no scheduling, retry, replay, send or other action
+authority and does not change snapshot schemas, mounts, access or the ledger.
+Do not fall back to a direct ledger read or migrate retained rows.
 
 ## Exact-Text Anchored One-Shot Reminders
 
