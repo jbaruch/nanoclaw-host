@@ -66,18 +66,29 @@ and verified, the scheduled route remains unavailable.
 
 ### Durable state and receipt
 
-Core owns the versioned Trips claim schema on the existing Host-private
-browser state volume. The shared occurrence ledger proves which attempt is
-running, not whether an open or close may be replayed. Keep one authoritative
-claim record per `(task_id, scheduled_for)`, outside agent mounts. Before
-enablement, document its format, reader, writer and migration behavior. Refuse
-unknown versions. Do not migrate or reset a claim on retry. The Trips state
-contract is version 1 and records
-the admitted attempt and worker, the verified Gmail binding, the one-way open
-and close claims, the private pinned Trips binding when known, and separate
-read and cleanup outcomes. The Host alone writes claims before dispatch and
-records outcomes against the same occurrence. Unknown dispatch stays claimed.
-A later attempt may inspect state but cannot reset claims or inherit access.
+Core owns `scheduled-trips-claims.json` in the existing Host-only
+`browser-tab-state` volume (`/var/lib/nanoclaw-browser-tabs`), outside agent
+mounts. The shared occurrence ledger proves which attempt is running, not
+whether a browser operation may be replayed. The file is a JSON array with
+one record per `(task_id, scheduled_for)`. Each version 1 record requires:
+
+- `schema_version: 1`, `task_id`, and the ledger's exact `scheduled_for` value.
+- `attempt` and `worker`, identifying the live admitted execution, and
+  `gmail_binding`, identifying its verified Inbox or Sent session and target.
+- `open_claimed` and `close_claimed`, booleans that start false and never go
+  back to false. A close claim requires an open claim and exact Trips binding.
+- `trips_binding`, null until the pinned session and exact task-owned target
+  are verified. `read` starts `incomplete` and `cleanup` starts `unverified`.
+
+Only Core reads and writes this file. Serialize updates, atomically persist
+claims before dispatch, and update outcomes against the same occurrence.
+Unknown dispatch stays claimed. A later attempt may inspect state but cannot
+reset claims or inherit access. Refuse dispatch on invalid, unreadable, or
+unsupported state. Version 1 accepts no legacy format. For future changes,
+Core alone upgrades recognized older records before use with an atomic
+rewrite that preserves occurrence identities and every consumed claim. A
+failed upgrade leaves the prior file intact and dispatch unavailable. Neither
+a retry nor a consumer may clear or recreate claims.
 
 The private version 1 receipt identifies the exact occurrence, admitted
 attempt, pinned Trips binding when known, and the separate outcomes. Read is
