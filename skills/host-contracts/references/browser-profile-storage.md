@@ -66,15 +66,43 @@ and verified, the scheduled route remains unavailable.
 
 ### Durable state and receipt
 
-Core owns the schema of record. Before enablement, the Core producer must
-identify the exact versioned migration in `src/state-migrations/` and its
-reader/writer contract in the occurrence ledger. Reuse the occurrence key
-`(task_id, scheduled_for)`. The Trips state contract is version 1 and records
-the admitted attempt and worker, the verified Gmail binding, the one-way open
-and close claims, the private pinned Trips binding when known, and separate
-read and cleanup outcomes. The Host alone writes claims before dispatch and
-records outcomes against the same occurrence. Unknown dispatch stays claimed.
-A later attempt may inspect state but cannot reset claims or inherit access.
+Core owns the `trips-<occurrence digest>-<stage>.json` records in the
+existing Host-only `browser-tab-state` volume
+(`/var/lib/nanoclaw-browser-tabs`), outside agent mounts. The shared
+occurrence ledger proves which attempt is running, not whether a browser
+operation may be replayed. The occurrence digest is SHA-256 of the JSON array
+`["occurrence", task_id, scheduled_for]`, using the exact ledger values.
+Every stage is a JSON object with exactly three required keys, no extra
+stage payload and no field defaults. `schema_version` is the integer `2`,
+`stage` is the string `open`, `pin`, `read`, `close`, or `cleanup` matching
+the filename, and `binding` is a 64-character lowercase hex string. The
+following digest inputs are encoded as compact UTF-8 JSON arrays of strings:
+
+- For a tab, hash `["tab", sessionId, targetId]` with SHA-256. Both IDs are
+  the exact verified native values.
+- For `open`, hash `["admission", groupFolder, attempt, startedAt, workerId,
+  gmailTabDigest]`. `attempt` is the decimal string of the positive attempt
+  number. `startedAt` is the exact admitted ledger timestamp. This stage
+  spends the occurrence's open claim.
+- For `pin`, `read`, `close`, and `cleanup`, use the verified Trips tab
+  digest, not the Gmail tab digest. Those stages respectively pin the exact
+  target, record complete coverage, spend the close claim, and record
+  verified target absence.
+
+An absent claim stage is unspent. An absent `read` means incomplete and an
+absent `cleanup` means unverified. Only Core reads and writes the store.
+Publish each stage atomically without replacing an existing stage, and
+persist the open and close claims before dispatch. Unknown dispatch stays
+claimed. A later attempt cannot reset claims or inherit access. Refuse
+dispatch on invalid, unreadable, inconsistent, or unsupported state rather
+than treating it as absent. The previous version 1 occurrence-ledger design was never activated.
+Do not import unverified state from that draft or change the independent
+version 1 consumer receipt. If prior-version claim state is found, refuse
+activation until the Core owner accounts for its consumed claims. For future
+versions, Core alone migrates recognized older records before dispatch,
+preserving all occurrence keys and spent claims. Unsuccessful migration
+keeps dispatch unavailable. Neither a retry nor a consumer may clear or
+recreate claims.
 
 The private version 1 receipt identifies the exact occurrence, admitted
 attempt, pinned Trips binding when known, and the separate outcomes. Read is
