@@ -293,8 +293,8 @@ downgrading the grant stops further starts but clears no gate.
 The private producer alone reads and writes `climate-<sha256([owner,trip])>.json`
 schema 1 (same hash input, directory and `0600` contract as the parking record;
 the parking record stays schema 2, unmigrated). Exactly `schema_version`,
-`owner`, `trip`, `vin`, `phase` and `noticed`. `phase` is `skipped` or
-`attempted`; absence means no decision. Require matching filename and owner, a
+`owner`, `trip`, `vin` and `phase`. `phase` is `skipped` or `attempted`;
+absence means no decision. Require matching filename and owner, a
 VIN equal to the parking record's, and an existing valid parking record.
 Malformed, unreadable or unsupported gates hold unchanged and are validated
 before any provider read or send. Never clear, prune or migrate a gate.
@@ -315,7 +315,8 @@ extrapolated to now: when projected charge minus a 2-point climate allowance
 is below the percent needed to drive home plus the 10% reserve (or, when that
 percent is unknown, the cached range cannot cover `homeKm` or charge is under
 10%), write `phase: skipped` and then reserve and send one owner notice
-(`noticed` set and synced before sending, never replayed). No climate starts.
+(the `skipped` gate is written and synced before sending, so the notice is
+never replayed). No climate starts.
 
 Otherwise write `phase: attempted` and sync it BEFORE dispatch, then send
 through the existing serialized broker `execute` path as the owner, with the
