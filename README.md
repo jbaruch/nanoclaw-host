@@ -112,11 +112,10 @@ See [CHANGELOG.md](CHANGELOG.md) for version history.
 
 ## Development dependencies
 
-`tessl.json` declares this repo's dev-time plugin dependencies. See [tessl-version-floating](rules/tessl-version-floating.md) for the carve-out this repo's manifest sits under.
+`agents.yaml` declares this repo's dev-time agent dependencies through ACR; `tessl.json` keeps only what ACR cannot carry yet. In a fresh checkout run `acr install` and `acr realize`, then `tessl install`. `AGENTS.md`, `CLAUDE.md` and the agents' skill and hook directories are generated and gitignored. See [tessl-version-floating](rules/tessl-version-floating.md) for the carve-out both manifests sit under.
 
-- Every `jbaruch/*` dependency floats at `latest` (Runtime-Managed Manifest Carve-Out, `jbaruch/coding-policy: dependency-management`).
-- `jbaruch/coding-policy` also installs the carve-out's deterministic check, the `check-tessl-latest.sh` `SessionStart` hook. Removing the dependency leaves this manifest unchecked.
-- `finsi/codex-review` is third-party and pins. Renewal mechanism: `tessl update --yes` runs each session via that hook and rewrites the pin once the registry passes it. Review the resulting manifest diff and land it as its own commit.
+- `jbaruch/coding-policy` comes from `agents.yaml` at `latest` (Runtime-Managed Manifest Carve-Out, `jbaruch/coding-policy: dependency-management`). Its `SessionStart` hook runs both deterministic checks: `check-acr-latest.sh` for `agents.yaml` and `check-tessl-latest.sh` for `tessl.json`. Removing the dependency leaves both manifests unchecked.
+- `finsi/codex-review` stays in `tessl.json`, third-party and pinned. ACR v1 cannot represent its package-root skill (`acr migrate tessl`: `root_skill_requires_manual_migration`). Renewal mechanism: `tessl update --yes` runs each session via that hook and rewrites the pin once the registry passes it. Review the resulting manifest diff and land it as its own commit.
 
 Read-only vehicle morning-summary evidence is specified by
 `skills/host-contracts/references/tessie-morning-brief.md`; source authority is not
