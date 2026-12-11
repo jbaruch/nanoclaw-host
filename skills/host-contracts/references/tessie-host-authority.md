@@ -293,7 +293,9 @@ downgrading the grant stops further starts but clears no gate.
 The private producer alone reads and writes `climate-<sha256([owner,trip])>.json`
 schema 1 (same hash input, directory and `0600` contract as the parking record;
 the parking record stays schema 2, unmigrated). Exactly `schema_version`,
-`owner`, `trip`, `vin` and `phase`. `phase` is `skipped` or `attempted`;
+`owner`, `trip`, `vin` and `phase`, plus `notice` (the skip text, at most 400
+characters) only on skip gates. `phase` is `skipped`, `attempted` or `refused`
+(a skip whose notice was definitely refused; it always carries `notice`);
 absence means no decision. Require matching filename and owner, a
 VIN equal to the parking record's, and an existing valid parking record.
 Malformed, unreadable or unsupported gates hold unchanged and are validated
@@ -315,8 +317,11 @@ extrapolated to now: when projected charge minus a 2-point climate allowance
 is below the percent needed to drive home plus the 10% reserve (or, when that
 percent is unknown, the cached range cannot cover `homeKm` or charge is under
 10%), write `phase: skipped` and then reserve and send one owner notice
-(the `skipped` gate is written and synced before sending, so the notice is
-never replayed). No climate starts.
+(the `skipped` gate is written and synced before sending, so an unknown send
+outcome is never resent). If the transport definitely refused the notice before
+any send, the gate becomes `refused` and the next poll rewrites it to `skipped`
+before sending the stored `notice` once more; a second refusal or any unknown
+outcome is final. No climate starts.
 
 Otherwise write `phase: attempted` and sync it BEFORE dispatch, then send
 through the existing serialized broker `execute` path as the owner, with the
@@ -331,3 +336,7 @@ before reads and after every awaited I/O; revalidate vehicle admission after
 the guard decision and immediately before writing the gate. The climate start
 adds no wake, other command, role, route or enrollment writer. The skipped
 notice is outside the three parking notice slots.
+
+Accepted trade-offs: gate files are never removed (one small file per trip), and
+the battery guard runs once, on the first in-window poll, so a transient stale
+or low reading skips climate for that trip for good.
