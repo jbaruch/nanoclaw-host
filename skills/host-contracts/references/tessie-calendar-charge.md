@@ -80,7 +80,8 @@ including those under an old day filename. Do not migrate, retag, rekey, erase,
 reset or guess their timezone. No automatic migration of these legacy records
 is provided here.
 
-Read the maintained drive-engine schema-1 private Calendar metadata, native IDs,
+Read the maintained drive-engine schema-1 or schema-2 private Calendar metadata
+(unknown versions hold; the schema-2 seam is not charge authority), native IDs,
 revisions and zoned start/end times. Titles and city strings do not identify
 managed drives. Include complete next-day pages and re-read retained original
 drive identities before cancellation or restoration; partial history never

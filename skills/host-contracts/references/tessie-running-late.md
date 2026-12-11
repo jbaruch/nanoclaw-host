@@ -42,7 +42,8 @@ start/end, location and contact fields into the private source hash. Instance ID
 keep recurring meetings distinct. Refuse cancelled, declined, malformed or
 ambiguous source. Re-read native event state at approval and delivery.
 
-Only current drive-engine schema1 `meeting_outbound` blocks qualify. Their
+Only current drive-engine schema-1 or schema-2 `meeting_outbound` blocks
+qualify; unknown versions do not. Their
 `dengine_leg` must identify the actual meeting, with consistent anchor and
 location. Return, airport, unknown and unassociated blocks cannot trigger reads.
 A fresh D-gear matching route may outlast the planned drive end, until the meeting
