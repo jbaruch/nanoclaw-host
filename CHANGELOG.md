@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.77 — 2026-12-11
+
+- Calendar-charge and running-late contracts accept drive-engine schema-1 or schema-2 blocks; unknown versions hold (jbaruch/nanoclaw#1929).
+
 ## 0.6.76 — 2026-12-07
 
 - Define mixed v1/v2 occurrence reader compatibility and require a verified v1-writing rollback incumbent before enabling the v2 producer.
