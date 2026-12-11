@@ -208,16 +208,19 @@ Admin gather projection. It introduces no wake/control/notice or persistent writ
 
 ## Airport parking
 
-Contract: tessie-airport-parking-host-v1
+Contract: tessie-airport-parking-host-v2
 
 Airport parking is a separate default-disabled producer. Only the host
 operator provisions `airport-enrollment.json` in the existing protected
 Tessie directory. The file uses the same bounded, regular, owner-only
-`0600` read contract as `policy.json`. It has exactly two fields:
+`0600` read contract as `policy.json`. Schema 1 has exactly two fields and
+grants no climate; schema 2 has exactly three:
 
-- `schema_version`: integer 1.
+- `schema_version`: integer 1 or 2.
 - `owner_chat`: the exact registered Main Telegram JID, also admitted as an
   owner by current protected Tessie policy.
+- `climate_on_landing` (schema 2 only): boolean, the one explicit
+  operator-provisioned climate grant. Only `true` grants.
 
 A missing enrollment leaves the producer disabled. A malformed file,
 unsupported version, or changed owner holds it with a fixed diagnostic. The
@@ -248,7 +251,7 @@ vehicle operations, or other live effects beyond the refusal receipt.
 
 The producer can correlate owner flight evidence with the exact approved
 calendar drive block and cached state for an admitted vehicle. It never wakes
-or controls the vehicle. Private observations and owner parking notes stay
+or controls the vehicle, except the single grant-gated climate start below. Private observations and owner parking notes stay
 in the protected store. An uncertain notice remains reserved and is not replayed.
 This contract grants no enrollment, runtime activation or additional provider
 access.
@@ -277,3 +280,53 @@ bound record. Missing state allows a new record only after a verified
 correlation. Malformed, unreadable or unsupported records hold unchanged.
 There is no automatic migration or deletion. A future producer must install
 a reviewed compatible reader before writing a successor schema.
+
+### Climate on landing
+
+Schema 2 is a successor of v1: installed Host contract v1 or v2 is accepted,
+but climate requires installed v2 AND a schema 2 enrollment with
+`climate_on_landing: true`. A schema 2 enrollment with only v1 installed holds
+the producer. Schema 1, `false`, or a missing grant never starts climate.
+Consumer payloads, travel state and owner role grant nothing. Revoking or
+downgrading the grant stops further starts but clears no gate.
+
+The private producer alone reads and writes `climate-<sha256([owner,trip])>.json`
+schema 1 (same hash input, directory and `0600` contract as the parking record;
+the parking record stays schema 2, unmigrated). Exactly `schema_version`,
+`owner`, `trip`, `vin`, `phase` and `noticed`. `phase` is `skipped` or
+`attempted`; absence means no decision. Require matching filename and owner, a
+VIN equal to the parking record's, and an existing valid parking record.
+Malformed, unreadable or unsupported gates hold unchanged and are validated
+before any provider read or send. Never clear, prune or migrate a gate.
+
+A start is considered only when all hold: the return flight (not cancelled or
+diverted) has computed status `landed`; the parking record's vehicle is
+admitted and still parked within 150 m of the baseline; and exactly one Travel
+`airport_arrival` drive block exists for the return flight's canonical leg key
+whose vehicle selector is null or matches the VIN or alias. That block's start
+is the actual arrival plus Travel's post-arrival delay, so climate is due from
+ten minutes before block start until block end; outside that window nothing
+happens. A delay re-plan needs no state: each poll re-reads flight and block,
+so a moved block moves the due time until a gate is written. A cancelled,
+diverted or not yet landed flight starts nothing until a new landed time exists.
+
+Battery guard, from the same cached charge projection as the drain warning
+extrapolated to now: when projected charge minus a 2-point climate allowance
+is below the percent needed to drive home plus the 10% reserve (or, when that
+percent is unknown, the cached range cannot cover `homeKm` or charge is under
+10%), write `phase: skipped` and then reserve and send one owner notice
+(`noticed` set and synced before sending, never replayed). No climate starts.
+
+Otherwise write `phase: attempted` and sync it BEFORE dispatch, then send
+through the existing serialized broker `execute` path as the owner, with the
+fixed `POST /<vin>/command/start_climate` request, its standard confirmation
+`<alias>:start_climate`, and a request ID derived from the gate name, so the
+command journal also refuses a second attempt. Never add a route. At most one
+start per trip: any error, refusal or unknown POST outcome stays `attempted`,
+is never replayed and needs host inspection. Success writes nothing further.
+
+Revalidate the enrollment grant, installed v2 contract, owner and identity
+before reads and after every awaited I/O; revalidate vehicle admission after
+the guard decision and immediately before writing the gate. The climate start
+adds no wake, other command, role, route or enrollment writer. The skipped
+notice is outside the three parking notice slots.
