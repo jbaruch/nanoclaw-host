@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.79 — 2026-12-12
+
+- ACR dependency freshness is `install`: consumers install newer package versions at session start instead of only reporting them. The registry lock stays ignored by the existing `.agents/` rule until ACR writes its own lock ignore (coding-policy 0.10.83).
+
 ## 0.6.78 — 2026-12-11
 
 - Airport parking contract v2: climate on landing. Start `climate_lead_minutes` (1–60, default five) before the airport-arrival drive block, and skip when projected charge cannot cover the drive home plus `battery_reserve_percent` (0–50, default 5) after the 2-point climate allowance. Missing settings use those defaults; a wrong type or out-of-range value holds the enrollment. The 2-point allowance and the drain-warning reserve stay fixed. The low-battery skip stays a fourth trip message.
