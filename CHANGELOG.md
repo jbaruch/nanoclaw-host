@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.80 — 2026-12-12
+
+- Finish Navan Gmail receipts and advance Work Inboxes coverage immediately. Queue deduplicated Trips checks for after the Gmail check when the scoped task-tab route is available.
+
 ## 0.6.79 — 2026-12-12
 
 - ACR dependency freshness is `install`: consumers install newer package versions at session start instead of only reporting them. The registry lock stays ignored by the existing `.agents/` rule until ACR writes its own lock ignore (coding-policy 0.10.83).
