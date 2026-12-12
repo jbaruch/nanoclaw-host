@@ -214,13 +214,25 @@ Airport parking is a separate default-disabled producer. Only the host
 operator provisions `airport-enrollment.json` in the existing protected
 Tessie directory. The file uses the same bounded, regular, owner-only
 `0600` read contract as `policy.json`. Schema 1 has exactly two fields and
-grants no climate; schema 2 has exactly three:
+grants no climate. Schema 2 has the same two fields plus required
+`climate_on_landing`, and may add only the two optional settings below.
+Any other field holds the enrollment.
 
 - `schema_version`: integer 1 or 2.
 - `owner_chat`: the exact registered Main Telegram JID, also admitted as an
   owner by current protected Tessie policy.
 - `climate_on_landing` (schema 2 only): boolean, the one explicit
   operator-provisioned climate grant. Only `true` grants.
+- `climate_lead_minutes` (schema 2 only, optional): integer from 1 through 60.
+  Missing uses 5. This is how many minutes before the airport-arrival drive
+  block climate becomes due.
+- `battery_reserve_percent` (schema 2 only, optional): integer from 0 through
+  50. Missing uses 5. This is the battery-guard home reserve, in percent.
+
+A present optional field with a non-integer, out-of-range, or otherwise wrong
+type holds the enrollment with the same fixed diagnostic as any other
+malformed file. Schema 1 rejects both fields. Neither field changes the
+2-point climate allowance or the drain warning's own ten-percent reserve.
 
 A missing enrollment leaves the producer disabled. A malformed file,
 unsupported version, or changed owner holds it with a fixed diagnostic. The
@@ -307,16 +319,17 @@ admitted and still parked within 150 m of the baseline; and exactly one Travel
 `airport_arrival` drive block exists for the return flight's canonical leg key
 whose vehicle selector is null or matches the VIN or alias. That block's start
 is the actual arrival plus Travel's post-arrival delay, so climate is due from
-five minutes before block start until block end; outside that window nothing
-happens. A delay re-plan needs no state: each poll re-reads flight and block,
+`climate_lead_minutes` (default five) before block start until block end;
+outside that window nothing happens. A delay re-plan needs no state: each poll re-reads flight and block,
 so a moved block moves the due time until a gate is written. A cancelled,
 diverted or not yet landed flight starts nothing until a new landed time exists.
 
 Battery guard, from the same cached charge projection as the drain warning
 extrapolated to now: when projected charge minus a 2-point climate allowance
-is below the percent needed to drive home plus the 5% reserve (or, when that
-percent is unknown, the cached range cannot cover `homeKm` or charge is under
-5%), write `phase: skipped` and then reserve and send one owner notice
+is below the percent needed to drive home plus `battery_reserve_percent`
+(default 5; or, when that percent is unknown, the cached range cannot cover
+`homeKm` or charge is under that same reserve), write `phase: skipped` and
+then reserve and send one owner notice
 (the `skipped` gate is written and synced before sending, so an unknown send
 outcome is never resent). If the transport definitely refused the notice before
 any send, the gate becomes `refused` and the next poll rewrites it to `skipped`
