@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.78 — 2026-12-11
+
+- Airport parking contract v2: climate on landing. Start `climate_lead_minutes` (1–60, default five) before the airport-arrival drive block, and skip when projected charge cannot cover the drive home plus `battery_reserve_percent` (0–50, default 5) after the 2-point climate allowance. Missing settings use those defaults; a wrong type or out-of-range value holds the enrollment. The 2-point allowance and the drain-warning reserve stay fixed. The low-battery skip stays a fourth trip message.
+
 ## 0.6.77 — 2026-12-11
 
 - Calendar-charge and running-late contracts accept drive-engine schema-1 or schema-2 blocks; unknown versions hold (jbaruch/nanoclaw#1929).
