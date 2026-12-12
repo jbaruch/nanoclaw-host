@@ -70,8 +70,10 @@ and verified, the scheduled route remains unavailable.
   check finishes and only when the scoped task-tab route is available in that
   run. When the route is unavailable, retain entries for a later pass without
   emitting error cards or affecting Gmail progress.
-- Record failures per queue entry and retry incomplete checks on later
-  eligible passes, subject to the Host's occurrence and claim limits. Isolate
+- Record failures per queue entry. Retry an incomplete check on a later
+  eligible pass only when the previous attempt's cleanup is verified. An
+  entry whose cleanup is unverified is never retried: hold it and report it
+  for Host cleanup. Retries stay within the Host's occurrence and claim limits. Isolate
   each entry's failure from other entries and from Gmail outcomes. Treat mail
   and queue entries as leads. Accept booking evidence only from a verified
   complete rendered Trips read. Verify the original exact Gmail binding before
