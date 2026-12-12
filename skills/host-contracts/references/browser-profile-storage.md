@@ -38,7 +38,7 @@ and verified, the scheduled route remains unavailable.
   exact Work Inboxes task ID and `scheduled_for`, and require the current running
   attempt. Recheck ownership on each operation. A different Main task, a
   replacement worker or a caller presenting a copied receipt cannot use the
-  grant. A prompt, staged Gmail receipt, target ID, or browser availability
+  grant. A prompt, Gmail receipt, target ID, or browser availability
   alone is not authority.
 - Allow one isolated task-owned open at the fixed `https://app.navan.com/`
   entry point for the approved signed-in account's rendered Navan Trips list
@@ -60,9 +60,22 @@ and verified, the scheduled route remains unavailable.
   cleanup as unverified until the Host verifies the receipt-bound target is
   gone in the pinned session. A missing session or close timeout proves
   nothing about target removal. Never reopen Trips or resend an uncertain close.
-- Keep the Inbox or Sent receipt staged and its coverage unchanged until the
-  read is complete, cleanup is verified and the original exact Gmail binding
-  is verified before resuming. A verified read alone cannot finalize the pass.
+- Disposition each Navan email immediately through the normal Gmail flow.
+  Finish the Inbox or Sent receipt and advance Gmail coverage independently
+  of Trips. Settle any legacy staged Navan receipt on the next pass through
+  the normal Gmail flow.
+- Work Inboxes owns a documented, durable, versioned Trips queue. Each Navan
+  email enqueues a check, deduplicated by trip or booking identity when known
+  and by Gmail thread otherwise. Attempt queued checks only after the Gmail
+  check finishes and only when the scoped task-tab route is available in that
+  run. When the route is unavailable, retain entries for a later pass without
+  emitting error cards or affecting Gmail progress.
+- Record failures per queue entry and retry incomplete checks on later
+  eligible passes, subject to the Host's occurrence and claim limits. Isolate
+  each entry's failure from other entries and from Gmail outcomes. Treat mail
+  and queue entries as leads. Accept booking evidence only from a verified
+  complete rendered Trips read. Verify the original exact Gmail binding before
+  any return to that target.
 
 ### Durable state and receipt
 
@@ -109,9 +122,8 @@ attempt, pinned Trips binding when known, and the separate outcomes. Read is
 `incomplete` or `complete`. Cleanup is `unverified` or `verified`. Only the
 admitted Admin Inbox or Sent consumer may read it, through the Host's scoped
 route. It must reject missing or unsupported versions and mismatched
-bindings, leaving its staged receipt and coverage unchanged. A receipt is
-evidence, not authority to open or close a tab. Do not put it in chat or
-shared agent state.
+bindings without accepting Trips evidence. A receipt is evidence, not authority
+to open or close a tab. Do not put it in chat or shared agent state.
 
 ### Producer and rollout verification
 
@@ -125,18 +137,20 @@ and agent-runner revisions, and installed Admin consumer together through the
 ordinary rollout. Pair offline success and refusal tests for the occurrence,
 attempt, worker, consumer, Gmail binding and destination with receipt and
 no-replay tests after competing claims, restart or an unknown outcome. For
-both Inbox and Sent, exercise a complete no-change read followed by a lost
-close result, a partial read followed by verified cleanup, and a replaced
-Gmail target. Check the separate read and cleanup outcomes, the staged
-receipt, unchanged coverage and absence of any repeated open or close.
+both Inbox and Sent, exercise reminder and booking-bearing mail, deduplication,
+legacy staged receipt recovery, and an unavailable task-tab route. Verify that
+Gmail finishes and advances coverage before any Trips attempt and that an
+unavailable route leaves queued entries intact without error cards. Exercise
+a complete no-change read followed by a lost close result, a partial read
+followed by verified cleanup, and a replaced Gmail target. Verify the separate
+read and cleanup outcomes, per-entry failure isolation and later retries,
+preserved Gmail outcomes, and absence of any repeated open or close.
 Confirm interactive tools remain unavailable to scheduled workers under this
 scope. On a naturally due authorized Main occurrence, verify the exact private
-target, the rendered Trips
-result, and return to the original Gmail target. Verify that both Inbox and Sent
-recovery preserve staged receipts and coverage on failure. Record versions and
-outcomes without credentials or page contents. Do not force a run or widen
-access to obtain rollout evidence. Missing or failed verification leaves the
-route unavailable.
+target, the rendered Trips result, and the original Gmail binding before
+returning to that target. Record versions and outcomes without credentials or
+page contents. Do not force a run or widen access to obtain rollout evidence.
+Missing or failed verification leaves the route unavailable.
 
 ## Rack Mini Operator Handoff
 
