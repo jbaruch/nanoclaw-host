@@ -307,16 +307,16 @@ admitted and still parked within 150 m of the baseline; and exactly one Travel
 `airport_arrival` drive block exists for the return flight's canonical leg key
 whose vehicle selector is null or matches the VIN or alias. That block's start
 is the actual arrival plus Travel's post-arrival delay, so climate is due from
-ten minutes before block start until block end; outside that window nothing
+five minutes before block start until block end; outside that window nothing
 happens. A delay re-plan needs no state: each poll re-reads flight and block,
 so a moved block moves the due time until a gate is written. A cancelled,
 diverted or not yet landed flight starts nothing until a new landed time exists.
 
 Battery guard, from the same cached charge projection as the drain warning
 extrapolated to now: when projected charge minus a 2-point climate allowance
-is below the percent needed to drive home plus the 10% reserve (or, when that
+is below the percent needed to drive home plus the 5% reserve (or, when that
 percent is unknown, the cached range cannot cover `homeKm` or charge is under
-10%), write `phase: skipped` and then reserve and send one owner notice
+5%), write `phase: skipped` and then reserve and send one owner notice
 (the `skipped` gate is written and synced before sending, so an unknown send
 outcome is never resent). If the transport definitely refused the notice before
 any send, the gate becomes `refused` and the next poll rewrites it to `skipped`

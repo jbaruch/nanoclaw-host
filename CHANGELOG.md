@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.78 — 2026-12-11
+
+- Airport parking contract v2: climate on landing. Start five minutes before the airport-arrival drive block, and skip when projected charge cannot cover the drive home plus a 5% reserve after the 2-point climate allowance. The low-battery skip stays a fourth trip message.
+
 ## 0.6.77 — 2026-12-11
 
 - Calendar-charge and running-late contracts accept drive-engine schema-1 or schema-2 blocks; unknown versions hold (jbaruch/nanoclaw#1929).
