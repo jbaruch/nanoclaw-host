@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.81 — 2026-12-13
+
+- Commit the ACR 0.15.0 lock policy and remove the repository-wide `.agents/` ignore rules. With `freshness: install`, the registry lock remains local runtime state.
+
 ## 0.6.80 — 2026-12-12
 
 - Finish Navan Gmail receipts and advance Work Inboxes coverage immediately. Queue deduplicated Trips checks for after the Gmail check when the scoped task-tab route is available.
