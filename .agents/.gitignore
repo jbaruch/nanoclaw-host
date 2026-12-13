@@ -1,0 +1,4 @@
+# BEGIN ACR LOCK POLICY
+/registry.lock
+# END ACR LOCK POLICY
+/.acr-applied.json

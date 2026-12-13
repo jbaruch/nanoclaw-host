@@ -37,7 +37,6 @@ Thumbs.db
 # output. Shared dirs (.github, .vscode) keep everything else; only tessl's own
 # paths are listed.
 .tessl/
-.agents/
 .mcp.json
 .claude/settings.json
 .claude/skills/tessl__*
@@ -67,7 +66,6 @@ Thumbs.db
 # tessl install has appended to them, so they are listed here.
 /AGENTS.md
 /CLAUDE.md
-/.agents/
 /.claude/skills/acr__*
 /.claude/rules/acr__*
 /.claude/hooks/acr__*
