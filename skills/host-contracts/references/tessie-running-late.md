@@ -25,11 +25,18 @@ Recipient email uses only the host-provisioned OneCLI identity
 `nanoclaw-host-tessie-running-late`.
 
 On OneCLI v3, require a unique host-provisioned binding from that identity to a
-vault ID and a dedicated Gmail service ID. Before each use, verify through native
-management readback that the live host session belongs to the bound vault and
-contains exactly the bound Gmail service, with no other apps, keys or sources.
-Require the service default `never`. Allow only `get_profile`, `search_messages`,
-`get_message` and `send_email`, with no ASK and all other reads and writes denied.
+vault ID and a dedicated Gmail service ID. Before each use, fresh native
+management readback must prove both:
+
+- Session detail (`GET /v2/agent-sessions/{id}` with the managing key): the live
+  host session belongs to the bound vault and contains exactly the bound Gmail
+  service, with no other apps, keys or sources.
+- Service permissions (`GET /v2/services/{id}/permissions`): service default
+  `never`, only `get_profile`, `search_messages`, `get_message` and
+  `send_email` allowed, no tool at `ask`, and all other reads and writes denied.
+
+Service permissions apply to every live session that lists the service, so a
+session check alone does not prove them.
 
 On legacy installations, fresh native agent/grant readback must prove that exact
 unique BYO identity, no channels or generic secrets, one Gmail connection, custom
