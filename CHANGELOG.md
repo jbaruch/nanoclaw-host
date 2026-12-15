@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.82 — 2026-12-14
+
+- fix(tessie): accept the v3 vault binding for running-late mail
+
 ## 0.6.81 — 2026-12-13
 
 - Commit the ACR 0.15.0 lock policy and remove the repository-wide `.agents/` ignore rules. With `freshness: install`, the registry lock remains local runtime state.
