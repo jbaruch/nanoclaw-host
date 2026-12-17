@@ -67,7 +67,7 @@ or replay authority from the marker.
 - `jbaruch/nanoclaw-admin` heartbeat precheck: skips a missed-task recovery the ledger covers
 - `jbaruch/nanoclaw-admin` system-audit: reports unverified sends
 - `jbaruch/nanoclaw-admin` Socials: identifies the current scheduled occurrence for X discovery
-- `jbaruch/nanoclaw` host-side, owner-only Telegram `/inflight` (`jbaruch/nanoclaw#1972`): reads in-scope `running` `task_occurrences` read-only, validates `schema_version` in code, and marks its section unavailable on any unsupported row
+- `jbaruch/nanoclaw` host-side, owner-only Telegram `/inflight` (`jbaruch/nanoclaw#1972`): reads in-scope `running` `task_occurrences` read-only, validates `schema_version` in code, and marks its running-task data unavailable on any unsupported row (other sections, including the active turn, still render)
 - The compatibility revisions of these readers accept occurrence versions 1 and 2. This authorizes the named readers to interpret both versions without changing their queries, evidence scope or independent fallback behavior. Legacy installations may still accept only v1.
 - A row of another version is no usable prior state for that reader, and the reader says so
 - A missing table or column, or a query error, makes the ledger unreadable: heartbeat decides on the follow_me cursors alone and says so on stderr; system-audit records an `audit_errors` entry
