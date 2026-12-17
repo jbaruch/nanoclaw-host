@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.83 — 2026-12-16
+
+- docs(host-contracts): add host-side `/inflight` as a named `task_occurrences` reader
+
 ## 0.6.82 — 2026-12-14
 
 - fix(tessie): accept the v3 vault binding for running-late mail
