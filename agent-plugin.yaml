@@ -159,6 +159,7 @@ artifacts:
         mode: paths
         paths:
           - src/db-task-occurrences.ts
+          - src/inflight*.ts
           - src/task-scheduler.ts
           - src/state-migrations/**
           - skills/heartbeat/scripts/heartbeat-precheck.py
