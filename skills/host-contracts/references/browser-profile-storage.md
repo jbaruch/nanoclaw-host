@@ -41,15 +41,14 @@ producer is deployed and verified, the route remains unavailable.
    tasks, prechecks, stale attempts and replacement workers. Browser jobs keep
    their own admission. A prompt, caller-supplied ID, receipt or browser
    availability is not authority.
-2. The Host owns the browser. The worker gets one page tool through the
-   Host's signed request path and no CDP access. The Host opens one window per
-   occurrence, navigates it between items and reads rendered text, at most
-   8,192 characters per read and 20 reads per occurrence.
-3. A URL may come from the mail or Slack item being carded. Accept only HTTPS
-   URLs whose origin is on the Host's fixed allowlist: monday, Notion, Google
-   Docs and Drive, GitHub and `app.navan.com`. Changing the allowlist is a
-   Host contract amendment. A redirect to another origin returns only its
-   status and site, never content.
+2. Scheduled Main is fully trusted and retains private CDP access to standing
+   tabs. Port Work Inboxes uses it to read pinned Gmail and Slack tabs.
+   Open a link from the notification being carded only through the Host's
+   signed `browser_job_page` tool. Never follow it via CDP, a standing tab
+   or another route, even if the tool refuses or is unavailable.
+3. The Host opens one source window per occurrence and reuses it between
+   items. Apply the Source navigation checks below on every read. Return only
+   rendered text, at most 8,192 characters per read and 20 reads per occurrence.
 4. Never click, fill forms, run site scripts, call site APIs, sign in, handle
    MFA, accept changes or book travel. Refuse the interactive open, hold and
    close tab requests while the page tool is enabled. If the Host cannot
@@ -70,17 +69,51 @@ producer is deployed and verified, the route remains unavailable.
 
 Every other scheduled or unscheduled run stays outside this exception.
 
+### Source navigation
+
+Before navigation, the Host must match the exact HTTPS origin and the entire
+read-only resource path. For monday, require the literal workspace origin
+the Host pins in `SOURCE_READ_MONDAY_ORIGIN`. Refuse monday if unset. Never
+infer a tenant from the link or allow a wildcard. Expanding this list requires
+a Host contract amendment.
+
+| HTTPS origin | Permitted resource paths |
+| --- | --- |
+| `https://docs.google.com` | `/document/d/<id>`, `/spreadsheets/d/<id>` or `/presentation/d/<id>`, optionally ending in `/edit`, `/view` or `/preview` |
+| `https://drive.google.com` | `/file/d/<id>` with optional `/view` or `/preview`, or `/drive/folders/<id>` |
+| `https://notion.so`, `https://www.notion.so` | `/<page>` or `/<workspace>/<page>` where the page is a 32-hex ID optionally prefixed by a title and hyphen |
+| `https://github.com` | Under `/<owner>/<repo>/`, only `issues/<number>`, `pull/<number>`, `discussions/<number>`, `commit/<sha>`, `blob/<ref>/<path>` or `tree/<ref>` with optional directory path |
+| `https://<approved-workspace>.monday.com` | `/boards/<number>` or `/boards/<number>/pulses/<number>`, either optionally followed by `/posts/<number>` for an update |
+| `https://app.navan.com` | `/trips/<id>` |
+
+Allow only GET requests with valid resource identifiers. Reject credentials,
+nondefault ports, ambiguous encodings, action routes (including create, copy,
+share, confirm and sign-in) and unknown paths. Strip or reject fragments.
+The only permitted query parameters are a single `usp=sharing` on Google
+Docs or Drive and a single numeric `gid` on Sheets. Strip or reject all
+others. Navigate only to the checked URL.
+
+Start the window blank. Before its first navigation, enable request interception
+in the Host page helper (for example, CDP Fetch at the request stage). Apply
+the same checks before dispatching each navigation request, including every
+redirect hop. Refuse redirects that change origin, even to another approved
+site. Block disallowed destinations before sending any request to them.
+Fail the read naming only the refused hostname. Never return the URL or page
+text on refusal. If interception is unavailable or lost, stop navigation and
+fail the read.
+
 ### Claim state
 
-Core owns `source-read-<occurrence digest>.json` in the existing Host-only
+Core owns `source-read-<digest>.json` in the existing Host-only
 `browser-tab-state` volume (`/var/lib/nanoclaw-browser-tabs`), outside agent
-mounts. The occurrence digest is lowercase hex SHA-256 of the compact UTF-8
+mounts. The digest is lowercase hex SHA-256 of the compact UTF-8
 JSON array `["occurrence", task_id, scheduled_for]`, using the exact ledger
-values. The file is a JSON object with exactly `schema_version` (integer `1`),
-`attempt` (the positive claiming attempt) and `started_at` (its exact ledger
-timestamp). Only Core reads and writes it. Never replace, delete or recreate a
-claim. Treat an invalid, unreadable or unsupported file as spent. Core alone
-migrates future versions, preserving spent claims.
+values. The JSON object contains exactly `schema_version` (integer `1`),
+`attempt` (the ledger's positive integer `attempts` at claim time) and
+`started_at` (that attempt's exact ledger timestamp string). Only Core reads
+and writes it. Never replace, delete or recreate a claim. Treat an invalid,
+unreadable or unsupported file as spent. Core alone migrates future versions,
+preserving spent claims.
 
 The earlier staged `trips-*` records and private Trips receipt were never
 deployed and are retired. Core does not write them. If any exist, refuse
@@ -93,15 +126,25 @@ owns the consumers and their coverage state. Publishing this contract is not
 evidence that either runtime implements it.
 
 Before enabling the route, verify the published Host contract with the deployed
-Core and agent-runner revisions. Offline tests must show:
+Core and agent-runner revisions. Require these offline tests.
 
-- an admitted cadence occurrence opens one window, navigates and reads;
-- refusal of other groups and folders, prechecks, `once` tasks, stale
-  attempts, replacement workers, off-allowlist origins and a 21st read;
-- a spent claim blocks a second open after restart or retry;
-- exit and cancel close by target ID, never by URL;
-- interactive tab requests are refused, the page tool appears only for
-  admitted runs, and browser jobs are unchanged.
+- An admitted cadence occurrence opens one window, navigates and reads.
+- Other groups and folders, prechecks, `once` tasks, stale attempts,
+  replacement workers and a 21st read are refused.
+- Exercise the Core page helper against synthetic destinations that count
+  requests. Verify an allowed read reaches its destination. Try a same-origin
+  action (`https://docs.google.com/create`), an unknown path and an unapproved
+  origin directly and at the end of a two-hop redirect chain. Also redirect
+  to a different approved origin. Assert that both allowed endpoints receive
+  requests and each refused destination receives **zero requests**. Verify
+  the failure identifies only the refused hostname and unsafe parameters
+  never reach the destination.
+- Verify the claim filename and fields above. A pre-existing claim blocks a
+  second open after restart or retry, even on a new attempt.
+- Exit and cancel close by target ID, never by URL.
+- Interactive tab requests are refused, the page tool appears only for
+  admitted runs, standing-tab access remains available and browser jobs are
+  unchanged.
 
 Then verify one read-only read on a naturally due occurrence. Record versions
 and outcomes without credentials or page contents. Do not force a run or widen
