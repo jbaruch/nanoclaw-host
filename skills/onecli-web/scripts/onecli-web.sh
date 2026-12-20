@@ -175,12 +175,14 @@ lima_forward() {
 
 # Every port is tried; a port whose cancel fails is reported and makes the return non-zero.
 mini_rollback() {
-  local port failed=0
+  local port rc failed=0
   for port in $1; do
-    if lima_forward cancel "$port"; then
+    rc=0
+    lima_forward cancel "$port" || rc=$?
+    if [[ "$rc" -eq 0 ]]; then
       log "undid the Mini's 127.0.0.1:$port forward"
     else
-      log "COULDN'T undo the Mini's 127.0.0.1:$port forward: it is still open"
+      log "COULDN'T undo the Mini's 127.0.0.1:$port forward (ssh -O cancel exit $rc): it is still open"
       failed=1
     fi
   done
@@ -189,12 +191,16 @@ mini_rollback() {
 
 CREATED=""
 mini_open() {
-  local port
+  local port rc
   log "checking the $VM VM"
   "$LIMACTL" shell --start=false "$VM" -- true < /dev/null
   preflight "on the Mini"
   for port in $FREE; do
-    lima_forward forward "$port" || die "couldn't forward 127.0.0.1:$port on the Mini to $BRIDGE:$port in $VM"
+    rc=0
+    lima_forward forward "$port" || rc=$?
+    if [[ "$rc" -ne 0 ]]; then
+      die "couldn't forward 127.0.0.1:$port on the Mini to $BRIDGE:$port in $VM (ssh -O forward exit $rc)"
+    fi
     CREATED="${CREATED:+$CREATED }$port"
     log "forwarded 127.0.0.1:$port on the Mini to $BRIDGE:$port in $VM"
   done
@@ -251,7 +257,7 @@ tunnel_up() {
 }
 
 local_open() {
-  local port remote forwards=""
+  local port remote rc forwards=""
   preflight "here"
   [[ -n "$FREE" ]] || return 0
   if tunnel_up; then
@@ -261,8 +267,10 @@ local_open() {
   for port in $FREE; do
     forwards="$forwards -L 127.0.0.1:$port:127.0.0.1:$port"
   done
-  if ! remote=$(on_mini open "$PORTS"); then
-    die "opening OneCLI's ports on $MINI failed (its diagnostic is above; it undid its own forwards)"
+  rc=0
+  remote=$(on_mini open "$PORTS") || rc=$?
+  if [[ "$rc" -ne 0 ]]; then
+    die "opening OneCLI's ports on $MINI failed (exit $rc; its diagnostic is above, and it undid its own forwards)"
   fi
   # The Mini's stdout is exactly the open line this script prints there, with a created list in order:
   # anything else is refused, and every port this script may have forwarded on the Mini is undone.
@@ -274,10 +282,12 @@ local_open() {
   fi
   # After -f forks, OpenSSH (8.4 on) puts the master's stdin, stdout and stderr on /dev/null: a caller
   # reading this script through a pipe isn't held open by the tunnel. ExitOnForwardFailure reports first.
+  rc=0
   # shellcheck disable=SC2086 # forwards holds whole "-L spec" words
-  if ! "$SSH" -f -N -M -S "$SOCKET" -o ControlPersist=no -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
-    $forwards "$MINI"; then
-    die "couldn't forward$forwards through $MINI"
+  "$SSH" -f -N -M -S "$SOCKET" -o ControlPersist=no -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
+    $forwards "$MINI" || rc=$?
+  if [[ "$rc" -ne 0 ]]; then
+    die "couldn't forward$forwards through $MINI (ssh exit $rc)"
   fi
   TUNNEL_STARTED=1
   CREATED="$FREE"
@@ -328,22 +338,26 @@ MINI_CREATED=""
 TUNNEL_STARTED=0
 # Each step runs even when an earlier one fails; a failed step is named, and the exit stays non-zero.
 undo_failed_open() {
-  local rc=$?
+  local rc=$? step
   trap - EXIT
   if [[ "$ACTION" == open && "$OPEN_DONE" -ne 1 ]]; then
     [[ "$rc" -ne 0 ]] || rc=1
     if [[ "$TUNNEL_STARTED" -eq 1 ]]; then
-      if "$SSH" -S "$SOCKET" -O exit "$MINI"; then
+      step=0
+      "$SSH" -S "$SOCKET" -O exit "$MINI" || step=$?
+      if [[ "$step" -eq 0 ]]; then
         log "undid this run's tunnel"
       else
-        log "COULDN'T stop this run's tunnel ($SOCKET): its ports here are still open"
+        log "COULDN'T stop this run's tunnel ($SOCKET; ssh -O exit exit $step): its ports here are still open"
       fi
     fi
     if [[ -n "$MINI_CREATED" ]]; then
-      if on_mini close "$MINI_CREATED" >&2; then
+      step=0
+      on_mini close "$MINI_CREATED" >&2 || step=$?
+      if [[ "$step" -eq 0 ]]; then
         log "undid this run's forwards on the Mini"
       else
-        log "COULDN'T undo this run's forwards on the Mini ($MINI_CREATED): run close"
+        log "COULDN'T undo this run's forwards on the Mini ($MINI_CREATED; its close exit $step): run close"
       fi
     fi
     if [[ "$where" == mini && -n "$CREATED" ]]; then

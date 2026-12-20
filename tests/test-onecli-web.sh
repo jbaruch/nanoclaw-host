@@ -111,6 +111,7 @@ if [[ "$last" == *"bash -s -- "* ]]; then # the remote run: the script arrives o
     if [[ -n "${REMOTE_ANSWER+set}" ]]; then printf '%s\n' "$REMOTE_ANSWER"; exit 0; fi
     echo "{\"url\": \"http://localhost:10254/\", \"where\": \"mini\", \"ports\": [10254, 10256], \"created\": [${REMOTE_CREATED-10254, 10256}]}"
   else
+    if [[ -n "${REMOTE_CLOSE_FAIL:-}" ]]; then echo "onecli-web: close failed" >&2; exit "$REMOTE_CLOSE_FAIL"; fi
     echo '{"removed": [], "left": [], "where": "mini"}'
   fi
   exit 0
@@ -122,7 +123,13 @@ if [[ "$lima" -eq 1 ]]; then
       echo "Control socket connect(...): No such file or directory" >&2
       exit 255
       ;;
-    forward) for p in $ports; do echo 4242 > "$STATE/forward-$p"; done; exit 0 ;;
+    forward)
+      for p in $ports; do
+        if [[ "$p" == "${LIMA_FORWARD_FAIL:-}" ]]; then echo "mux_client_forward: forwarding request failed" >&2; exit 255; fi
+        echo 4242 > "$STATE/forward-$p"
+      done
+      exit 0
+      ;;
     cancel)
       for p in $ports; do
         if [[ "$p" == "${LIMA_CANCEL_FAIL:-}" ]]; then echo "mux_client_forward: cancel failed" >&2; exit 255; fi
@@ -402,14 +409,36 @@ echo "a failed rollback step doesn't skip the next"
 reset
 run CURL_DOWN=1 SSH_EXIT_FAIL=1 -- open
 check "elsewhere: exit" "$RC" 1
-contains "it names the tunnel it couldn't stop" "$ERR" "COULDN'T stop this run's tunnel"
+contains "it names the tunnel it couldn't stop, with ssh's exit" "$ERR" "ssh -O exit exit 255): its ports here are still open"
+contains "and ssh's own words" "$ERR" "Control socket connect(...): Permission denied"
 contains "and still closes on the Mini" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
 reset
 as_mini
 run CURL_DOWN=1 LIMA_CANCEL_FAIL=10254 -- open
 check "on the Mini: exit" "$RC" 1
-contains "it names the port it couldn't undo" "$ERR" "COULDN'T undo the Mini's 127.0.0.1:10254 forward"
+contains "it names the port it couldn't undo, with ssh's exit" "$ERR" "COULDN'T undo the Mini's 127.0.0.1:10254 forward (ssh -O cancel exit 255)"
+contains "and ssh's own words" "$ERR" "mux_client_forward: cancel failed"
 check "and still undoes the other" "$(forwards)" "forward-10254 "
+
+echo "a failed Mini close during rollback keeps its exit"
+reset
+run CURL_DOWN=1 REMOTE_CLOSE_FAIL=3 -- open
+check "exit" "$RC" 1
+contains "it names the close's exit" "$ERR" "COULDN'T undo this run's forwards on the Mini (10254 10256; its close exit 3)"
+
+echo "failed forwards name ssh's exit"
+reset
+run MASTER_FAIL=1 -- open
+contains "elsewhere" "$ERR" "through mini (ssh exit 255)"
+reset
+as_mini
+run LIMA_FORWARD_FAIL=10256 -- open
+check "on the Mini: exit" "$RC" 1
+contains "on the Mini" "$ERR" "couldn't forward 127.0.0.1:10256 on the Mini to 172.17.0.1:10256 in mini-services (ssh -O forward exit 255)"
+check "and the earlier forward is undone" "$(forwards)" ""
+reset
+run REMOTE_FAIL=1 -- open
+contains "the Mini's open" "$ERR" "failed (exit 1; its diagnostic is above"
 
 echo "open whose URL can't be written undoes its forwards"
 reset
