@@ -58,6 +58,7 @@ mkdir -p "$BIN"
 cat > "$BIN/curl" <<'EOF'
 #!/usr/bin/env bash
 if [[ -n "${CURL_BROKEN:-}" ]]; then exit 2; fi
+if [[ -n "${CURL_DOWN:-}" ]]; then printf 000; exit 7; fi
 url="${*: -1}"
 port="${url#http://127.0.0.1:}"
 port="${port%%/*}"
@@ -99,10 +100,15 @@ for ((i = 0; i < ${#args[@]}; i++)); do
   esac
 done
 last="${args[${#args[@]} - 1]}"
+if [[ "$op" == check && -n "${SSH_CHECK_BROKEN:-}" ]]; then
+  echo "ssh: Could not resolve hostname: nodename nor servname provided" >&2
+  exit 255
+fi
 if [[ "$last" == *"bash -s -- "* ]]; then # the remote run: the script arrives on stdin
   cat > "$STATE/remote-script"
   if [[ "$last" == *"-- open" ]]; then
     if [[ -n "${REMOTE_FAIL:-}" ]]; then echo "onecli-web: remote failure" >&2; exit 1; fi
+    if [[ -n "${REMOTE_GARBLED:-}" ]]; then echo "Last login: today"; exit 0; fi
     echo "{\"url\": \"http://localhost:10254/\", \"where\": \"mini\", \"ports\": [10254, 10256], \"created\": [${REMOTE_CREATED-10254, 10256}]}"
   else
     echo '{"removed": [], "left": [], "where": "mini"}'
@@ -311,6 +317,68 @@ run MASTER_DEAD=1 -- close
 check "exit" "$RC" 0
 contains "it says the socket was stale" "$ERR" "removed this script's stale control socket"
 lacks "no exit request" "$(cat "$STATE/ssh.log")" "-O exit"
+
+echo "open forwards both ports or none"
+for ports in 10254 10256; do
+  reset
+  as_mini
+  run "ONECLI_PORTS=$ports" -- open
+  check "ONECLI_PORTS=$ports open exits 1" "$RC" 1
+  contains "and says the login needs both" "$ERR" "since the login needs both"
+  check "nothing ran" "$(cat "$STATE/ssh.log")" ""
+  check "no forward was made" "$(forwards)" ""
+done
+
+echo "open on the Mini undoes its forwards when OneCLI doesn't answer through them"
+reset
+as_mini
+run CURL_DOWN=1 -- open
+check "exit" "$RC" 1
+contains "it forwarded first" "$(cat "$STATE/ssh.log")" "-O forward -L 127.0.0.1:10256"
+contains "then cancelled" "$(cat "$STATE/ssh.log")" "-O cancel -L 127.0.0.1:10256"
+check "no forward is left" "$(forwards)" ""
+
+echo "a failing ssh -O check is not a missing master"
+reset
+as_mini
+touch "$STATE/lima-master"
+echo 4242 > "$STATE/forward-10254"
+run SSH_CHECK_BROKEN=1 -- close
+check "close on the Mini exits 1" "$RC" 1
+contains "with ssh's own words" "$ERR" "ssh.config failed (exit 255): ssh: Could not resolve hostname"
+check "and claims nothing on stdout" "$OUT" ""
+check "the forward is still there" "$(forwards)" "forward-10254 "
+reset
+mkdir -p "$(dirname "$SOCK")"
+echo 10254 > "$SOCK"
+echo 5151 > "$STATE/forward-10254"
+run SSH_CHECK_BROKEN=1 -- close
+check "close elsewhere exits 1" "$RC" 1
+check "the socket is kept" "$([[ -e "$SOCK" ]] && echo present || echo gone)" "present"
+check "the tunnel is still there" "$(forwards)" "forward-10254 "
+
+echo "open elsewhere checks its own prerequisites before the Mini changes"
+reset
+touch "$WORK/home/not-a-dir"
+run "ONECLI_SOCKET=$WORK/home/not-a-dir/onecli-web.sock" -- open
+check "exit" "$RC" 1
+check "no ssh call" "$(cat "$STATE/ssh.log")" ""
+
+echo "open elsewhere undoes both sides when OneCLI doesn't answer through the tunnel"
+reset
+run CURL_DOWN=1 -- open
+check "exit" "$RC" 1
+contains "it exits its own master" "$(cat "$STATE/ssh.log")" "-S $SOCK -O exit mini"
+contains "and closes what the Mini created" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
+check "no forward here" "$(forwards)" ""
+
+echo "open elsewhere undoes every Mini port when the Mini's answer is unreadable"
+reset
+run REMOTE_GARBLED=1 -- open
+check "exit" "$RC" 1
+contains "it says so" "$ERR" "the Mini's open answered without a created list"
+contains "and closes both ports on the Mini" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
+lacks "no tunnel here" "$(cat "$STATE/ssh.log")" " -M "
 
 echo "settings that could reach a shell are refused"
 reset
