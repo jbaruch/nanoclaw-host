@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.89 — 2026-12-20
+
+- fix(host-contracts): name Main by its configured folder
+
 ## 0.6.88 — 2026-12-20
 
 - fix(onecli-web): run the script through bash, since a Tessl install drops its executable bit
