@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.87 — 2026-12-20
+
+- feat(onecli-web): open the Mini's OneCLI dashboard for the owner (web and login API ports, from the laptop or the Mini) and close it afterwards
+
 ## 0.6.86 — 2026-12-20
 
 - fix(check-staging): name what the listing shows so the publish skill review passes

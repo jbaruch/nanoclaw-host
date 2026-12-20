@@ -20,6 +20,7 @@
     "rules/tessl-version-floating.md",
     "skills/add-ugos-project/SKILL.md",
     "skills/add-ugos-project/scripts/register-ugos-project.sh",
+    "skills/onecli-web/*",
     "skills/nuke/*",
     "skills/promote/*",
     "skills/ship-code/*",
@@ -27,7 +28,8 @@
     "skills/host-contracts/*"
   ],
   "cli_spec_paths": [
-    "skills/add-ugos-project/scripts/register-ugos-project.sh"
+    "skills/add-ugos-project/scripts/register-ugos-project.sh",
+    "skills/onecli-web/scripts/onecli-web.sh"
   ],
   "cli_surface_markers": [
     "usage:",
