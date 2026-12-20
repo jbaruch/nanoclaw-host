@@ -139,6 +139,8 @@ $held"
     forwards+=(-L "127.0.0.1:$port:127.0.0.1:$port")
   done
   if [[ ${#forwards[@]} -gt 0 ]]; then
+    # After -f forks, OpenSSH (8.4 on) puts the child's stdin, stdout and stderr on /dev/null: a caller reading
+    # this script through a pipe isn't held open by the forward. ExitOnForwardFailure reports before the fork.
     "$SSH" -f -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 "${forwards[@]}" "$MINI"
     log "forwarded ${forwards[*]} through $MINI"
   fi
