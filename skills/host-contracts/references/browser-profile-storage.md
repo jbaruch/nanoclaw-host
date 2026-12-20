@@ -214,7 +214,8 @@ Before enabling the route, verify successful fetches and record Slack's
 observed `Content-Type` for `files-tmb/…/audio_message_audio.mp4`. Verify
 refusal of ineligible runs, file IDs, non-GET requests, unset or mismatched
 team IDs, disallowed origins or paths on any hop, unsupported types,
-oversized declared or streamed bodies, and an 11th fetch in one occurrence.
+oversized declared or streamed bodies, and an 11th fetch within one run;
+verify a fresh allowance in the next admitted run or attempt.
 Verify scratch isolation and cleanup on exit, cancel and Host start.
 
 ## Rack Mini Operator Handoff
