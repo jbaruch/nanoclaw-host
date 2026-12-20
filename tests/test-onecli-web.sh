@@ -4,11 +4,13 @@
 # Run: bash tests/test-onecli-web.sh
 #
 # The script's SSH, CURL, LSOF and LIMACTL overrides point at stubs that keep
-# the ports' state in files: forward-<port> is a forward this script made,
-# held-<port> a listener that isn't OneCLI. A fake HOME with the VM's Lima ssh
-# config makes a run the Mini's; without it, a run is another machine's. No
-# Mini, VM or network needed. Tests assert outcomes: exit code, stdout, the
-# diagnostic, and which forwards exist afterwards.
+# the ports' state in files: forward-<port> holds the pid of the ssh that
+# forwards it (4242 the Mini's Lima master, 5151 this script's own master
+# elsewhere), held-<port> the "command pid" of a listener that isn't one of
+# them. A fake HOME with the VM's Lima ssh config makes a run the Mini's;
+# without it, a run is another machine's. No Mini, VM or network needed. Tests
+# assert outcomes: exit code, stdout, the diagnostic, and which forwards exist
+# afterwards.
 
 set -euo pipefail
 
@@ -39,12 +41,23 @@ contains() {
   fi
 }
 
+lacks() {
+  if [[ "$2" != *"$3"* ]]; then
+    echo "  PASS: $1"
+    PASS=$((PASS + 1))
+  else
+    echo "  FAIL: $1: [$3] in [$2]"
+    FAIL=$((FAIL + 1))
+  fi
+}
+
 STATE="$WORK/state"
 BIN="$WORK/bin"
 mkdir -p "$BIN"
 
 cat > "$BIN/curl" <<'EOF'
 #!/usr/bin/env bash
+if [[ -n "${CURL_BROKEN:-}" ]]; then exit 2; fi
 url="${*: -1}"
 port="${url#http://127.0.0.1:}"
 port="${port%%/*}"
@@ -55,13 +68,14 @@ EOF
 
 cat > "$BIN/lsof" <<'EOF'
 #!/usr/bin/env bash
+if [[ -n "${LSOF_BROKEN:-}" ]]; then echo "lsof: can't read kernel memory" >&2; exit 1; fi
 port="$(printf '%s\n' "$@" | sed -n 's/^-iTCP://p')"
 if [[ -e "$STATE/forward-$port" ]]; then
-  printf 'COMMAND PID USER\nssh 4242 owner\n'
+  printf 'COMMAND PID USER\nssh %s owner\n' "$(cat "$STATE/forward-$port")"
   exit 0
 fi
 if [[ -e "$STATE/held-$port" ]]; then
-  printf 'COMMAND PID USER\npython3 4343 owner\n'
+  printf 'COMMAND PID USER\n%s owner\n' "$(cat "$STATE/held-$port")"
   exit 0
 fi
 exit 1
@@ -71,35 +85,79 @@ cat > "$BIN/ssh" <<'EOF'
 #!/usr/bin/env bash
 echo "$*" >> "$STATE/ssh.log"
 args=("$@")
-mode=""
+op="" sock="" master=0 lima=0 ports=""
 for ((i = 0; i < ${#args[@]}; i++)); do
   case "${args[i]}" in
-    -O) mode="${args[i + 1]}" ;;
-    -f) mode="background" ;;
+    -O) op="${args[i + 1]}" ;;
+    -S) sock="${args[i + 1]}" ;;
+    -M) master=1 ;;
+    -F) lima=1 ;;
     -L)
-      port="${args[i + 1]#127.0.0.1:}"
-      port="${port%%:*}"
-      case "$mode" in
-        forward | background) touch "$STATE/forward-$port" ;;
-        cancel) rm -f "$STATE/forward-$port" ;;
-      esac
+      spec="${args[i + 1]#127.0.0.1:}"
+      ports="$ports ${spec%%:*}"
       ;;
   esac
 done
-# The remote run: the script arrives on stdin.
-if [[ "${*: -1}" == *"bash -s -- "* ]]; then cat > "$STATE/remote-script"; fi
-exit 0
+last="${args[${#args[@]} - 1]}"
+if [[ "$last" == *"bash -s -- "* ]]; then # the remote run: the script arrives on stdin
+  cat > "$STATE/remote-script"
+  if [[ "$last" == *"-- open" ]]; then
+    if [[ -n "${REMOTE_FAIL:-}" ]]; then echo "onecli-web: remote failure" >&2; exit 1; fi
+    echo "{\"url\": \"http://localhost:10254/\", \"where\": \"mini\", \"ports\": [10254, 10256], \"created\": [${REMOTE_CREATED-10254, 10256}]}"
+  else
+    echo '{"removed": [], "left": [], "where": "mini"}'
+  fi
+  exit 0
+fi
+if [[ "$lima" -eq 1 ]]; then
+  case "$op" in
+    check)
+      if [[ -e "$STATE/lima-master" ]]; then echo "Master running (pid=4242)" >&2; exit 0; fi
+      echo "Control socket connect(...): No such file or directory" >&2
+      exit 255
+      ;;
+    forward) for p in $ports; do echo 4242 > "$STATE/forward-$p"; done; exit 0 ;;
+    cancel) for p in $ports; do rm -f "$STATE/forward-$p"; done; exit 0 ;;
+  esac
+fi
+if [[ -n "$sock" ]]; then
+  if [[ "$master" -eq 1 ]]; then
+    if [[ -n "${MASTER_FAIL:-}" ]]; then echo "bind [127.0.0.1]:10254: Address already in use" >&2; exit 255; fi
+    printf '%s\n' $ports > "$sock"
+    for p in $ports; do echo 5151 > "$STATE/forward-$p"; done
+    exit 0
+  fi
+  case "$op" in
+    check)
+      if [[ -e "$sock" && -z "${MASTER_DEAD:-}" ]]; then echo "Master running (pid=5151)" >&2; exit 0; fi
+      echo "Control socket connect(...): Connection refused" >&2
+      exit 255
+      ;;
+    exit)
+      while read -r p; do rm -f "$STATE/forward-$p"; done < "$sock"
+      rm -f "$sock"
+      echo "Exit request sent." >&2
+      exit 0
+      ;;
+  esac
+fi
+echo "unexpected ssh call: $*" >&2
+exit 99
 EOF
 
 cat > "$BIN/limactl" <<'EOF'
 #!/usr/bin/env bash
 echo "$*" >> "$STATE/limactl.log"
+touch "$STATE/lima-master"
 EOF
 chmod +x "$BIN"/*
+
+SOCK="$WORK/home/.ssh/onecli-web.sock"
 
 reset() {
   rm -rf "${STATE:?}" "${WORK:?}/home"
   mkdir -p "$STATE" "$WORK/home"
+  : > "$STATE/ssh.log"
 }
 
 as_mini() {
@@ -107,10 +165,17 @@ as_mini() {
   touch "$WORK/home/.lima/mini-services/ssh.config"
 }
 
+# run [VAR=value...] -- ACTION: the script with the stubs, plus any extra environment.
 run() {
+  local extra=()
+  while [[ "$1" != -- ]]; do
+    extra+=("$1")
+    shift
+  done
+  shift
   RC=0
-  OUT=$(HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" \
-    LIMACTL="$BIN/limactl" "$SCRIPT" "$@" 2> "$WORK/stderr") || RC=$?
+  OUT=$(env ${extra[@]+"${extra[@]}"} HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" \
+    LSOF="$BIN/lsof" LIMACTL="$BIN/limactl" "$SCRIPT" "$@" 2> "$WORK/stderr") || RC=$?
   ERR=$(cat "$WORK/stderr")
 }
 
@@ -120,85 +185,139 @@ forwards() {
 
 echo "usage"
 reset
-run
+run --
 check "no action exits 2" "$RC" 2
-run start
+run -- start
 check "an unknown action exits 2" "$RC" 2
 
 echo "open on the Mini forwards both ports from the VM"
 reset
 as_mini
-run open
+run -- open
 check "exit" "$RC" 0
-check "stdout names the owner's URL" "$OUT" '{"url": "http://localhost:10254/", "where": "mini", "ports": [10254, 10256]}'
+check "stdout" "$OUT" '{"url": "http://localhost:10254/", "where": "mini", "ports": [10254, 10256], "created": [10254, 10256]}'
 check "both forwards exist" "$(forwards)" "forward-10254 forward-10256 "
 contains "it forwards to the VM's bridge" "$(cat "$STATE/ssh.log")" "-O forward -L 127.0.0.1:10256:172.17.0.1:10256 lima-mini-services"
 contains "it checks the VM first" "$(cat "$STATE/limactl.log")" "shell --start=false mini-services -- true"
 
 echo "open on the Mini again changes nothing"
 : > "$STATE/ssh.log"
-run open
+run -- open
 check "exit" "$RC" 0
-check "no new forward" "$(cat "$STATE/ssh.log")" ""
+check "nothing created" "$OUT" '{"url": "http://localhost:10254/", "where": "mini", "ports": [10254, 10256], "created": []}'
+check "no ssh call" "$(cat "$STATE/ssh.log")" ""
 
-echo "open on the Mini refuses a port something else holds"
+echo "open on the Mini changes nothing when one port is held by something else"
 reset
 as_mini
-touch "$STATE/held-10256"
-run open
+echo "python3 4343" > "$STATE/held-10256"
+run -- open
 check "exit" "$RC" 1
 contains "the diagnostic names the port" "$ERR" "127.0.0.1:10256 on the Mini is held by something that isn't OneCLI"
 contains "and the holder" "$ERR" "python3 4343"
-check "only the free port was forwarded" "$(forwards)" "forward-10254 "
+check "no forward was made" "$(forwards)" ""
 
-echo "open elsewhere runs itself on the Mini, then forwards both ports here"
-reset
-run open
-check "exit" "$RC" 0
-check "stdout is this machine's answer alone" "$OUT" '{"url": "http://localhost:10254/", "where": "local", "ports": [10254, 10256]}'
-contains "the Mini run gets the settings" "$(head -1 "$STATE/ssh.log")" "mini ONECLI_VM=mini-services ONECLI_BRIDGE=172.17.0.1 bash -s -- open"
-check "the Mini run gets this script" "$(cmp -s "$STATE/remote-script" "$SCRIPT" && echo same)" "same"
-contains "one ssh forwards both ports" "$(tail -1 "$STATE/ssh.log")" "-L 127.0.0.1:10254:127.0.0.1:10254 -L 127.0.0.1:10256:127.0.0.1:10256 mini"
-
-echo "a curl failure that isn't 'nothing listens' stops the script"
+echo "a curl failure that isn't 'nothing listens' stops open before any forward"
 reset
 as_mini
-cat > "$BIN/curl-broken" <<'STUB'
-#!/usr/bin/env bash
-exit 2
-STUB
-chmod +x "$BIN/curl-broken"
-RC=0
-OUT=$(HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl-broken" LSOF="$BIN/lsof" \
-  LIMACTL="$BIN/limactl" "$SCRIPT" open 2> "$WORK/stderr") || RC=$?
+run CURL_BROKEN=1 -- open
 check "exit" "$RC" 1
-contains "the diagnostic names curl's exit" "$(cat "$WORK/stderr")" "curl failed on http://127.0.0.1:10254/ (exit 2)"
+contains "the diagnostic names curl's exit" "$ERR" "curl failed on http://127.0.0.1:10254/ (exit 2)"
+check "no forward was made" "$(forwards)" ""
+
+echo "an lsof failure is not a free port"
+reset
+as_mini
+run LSOF_BROKEN=1 -- open
+check "open exits 1" "$RC" 1
+contains "with lsof's own message" "$ERR" "lsof failed on port 10254 (exit 1): lsof: can't read kernel memory"
+check "no forward was made" "$(forwards)" ""
+echo 4242 > "$STATE/forward-10254"
+touch "$STATE/lima-master"
+run LSOF_BROKEN=1 -- close
+check "close exits 1" "$RC" 1
+check "and claims nothing on stdout" "$OUT" ""
+check "the forward is still there" "$(forwards)" "forward-10254 "
+
+echo "close on the Mini removes the Lima master's forwards and leaves another listener alone"
+reset
+as_mini
+touch "$STATE/lima-master"
+echo 4242 > "$STATE/forward-10254"
+echo "ssh 7777" > "$STATE/held-10256"
+run -- close
+check "exit" "$RC" 0
+check "stdout" "$OUT" '{"removed": [10254], "left": [10256], "where": "mini"}'
+check "the forward is gone" "$(forwards)" ""
+check "the other listener survives" "$(cat "$STATE/held-10256")" "ssh 7777"
+lacks "nothing cancels the other listener's port" "$(cat "$STATE/ssh.log")" "-O cancel -L 127.0.0.1:10256"
+
+echo "open elsewhere runs itself on the Mini, then forwards both ports through its own ssh master"
+reset
+run -- open
+check "exit" "$RC" 0
+check "stdout is this machine's answer alone" "$OUT" '{"url": "http://localhost:10254/", "where": "local", "ports": [10254, 10256], "created": [10254, 10256]}'
+contains "the Mini run gets PATH and the settings" "$(head -1 "$STATE/ssh.log")" "mini PATH=/opt/homebrew/bin:/usr/local/bin:\$PATH ONECLI_VM=mini-services ONECLI_BRIDGE=172.17.0.1 ONECLI_PORTS='10254 10256' bash -s -- open"
+check "the Mini run gets this script" "$(cmp -s "$STATE/remote-script" "$SCRIPT" && echo same)" "same"
+contains "one ssh master with this script's socket forwards both ports" "$(tail -1 "$STATE/ssh.log")" "-f -N -M -S $SOCK -o ControlPersist=no -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -L 127.0.0.1:10254:127.0.0.1:10254 -L 127.0.0.1:10256:127.0.0.1:10256 mini"
+
+echo "open elsewhere stops before touching the Mini when a port here is held"
+reset
+echo "node 6060" > "$STATE/held-10256"
+run -- open
+check "exit" "$RC" 1
+contains "the diagnostic names the port" "$ERR" "127.0.0.1:10256 here is held by something that isn't OneCLI"
+check "no ssh call" "$(cat "$STATE/ssh.log")" ""
+
+echo "open elsewhere stops when the Mini's open fails"
+reset
+run REMOTE_FAIL=1 -- open
+check "exit" "$RC" 1
+contains "it says so" "$ERR" "opening OneCLI's ports on mini failed"
+check "no forward here" "$(forwards)" ""
+
+echo "open elsewhere undoes the Mini's new forwards when the local tunnel fails"
+reset
+run MASTER_FAIL=1 -- open
+check "exit" "$RC" 1
+contains "it closes on the Mini only what this run created" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
+check "no forward here" "$(forwards)" ""
+
+echo "open elsewhere leaves the Mini's earlier forwards when the local tunnel fails"
+reset
+run MASTER_FAIL=1 REMOTE_CREATED= -- open
+check "exit" "$RC" 1
+lacks "no close on the Mini" "$(cat "$STATE/ssh.log")" "bash -s -- close"
+
+echo "close elsewhere stops this script's tunnel only"
+reset
+mkdir -p "$(dirname "$SOCK")"
+echo 10254 > "$SOCK"
+echo 5151 > "$STATE/forward-10254"
+echo "ssh 7777" > "$STATE/held-10256"
+run -- close
+check "exit" "$RC" 0
+check "stdout" "$OUT" '{"removed": [10254], "left": [10256], "where": "local"}'
+contains "it exits the master behind its socket" "$(cat "$STATE/ssh.log")" "-S $SOCK -O exit mini"
+check "another ssh listener survives" "$(cat "$STATE/held-10256")" "ssh 7777"
+check "the socket is gone" "$([[ -e "$SOCK" ]] && echo present || echo gone)" "gone"
+contains "and it closes on the Mini" "$(tail -1 "$STATE/ssh.log")" "bash -s -- close"
+
+echo "close elsewhere removes a stale socket and kills nothing"
+reset
+mkdir -p "$(dirname "$SOCK")"
+echo 10254 > "$SOCK"
+run MASTER_DEAD=1 -- close
+check "exit" "$RC" 0
+contains "it says the socket was stale" "$ERR" "removed this script's stale control socket"
+lacks "no exit request" "$(cat "$STATE/ssh.log")" "-O exit"
 
 echo "settings that could reach a shell are refused"
 reset
-ONECLI_VM='x;rm -rf ~' run open
+run "ONECLI_VM=x;rm -rf ~" -- open
 check "a bad VM name exits 1" "$RC" 1
 contains "and says why" "$ERR" "ONECLI_VM must be a Lima instance name"
-if [[ -e "$STATE/ssh.log" ]]; then ran=$(cat "$STATE/ssh.log"); else ran=""; fi
-check "nothing ran" "$ran" ""
-
-echo "close on the Mini removes the forwards"
-reset
-as_mini
-touch "$STATE/forward-10254" "$STATE/forward-10256"
-run close
-check "exit" "$RC" 0
-check "no forward left" "$(forwards)" ""
-check "stdout says what closed" "$OUT" '{"closed": [10254, 10256], "where": "mini"}'
-contains "it cancels on the Lima master" "$(cat "$STATE/ssh.log")" "-O cancel -L 127.0.0.1:10254:172.17.0.1:10254 lima-mini-services"
-
-echo "close elsewhere leaves a listener that isn't ssh alone"
-reset
-touch "$STATE/held-10254"
-run close
-check "exit" "$RC" 1
-contains "the diagnostic names the holder" "$ERR" "held by"
-contains "and says it was left alone" "$ERR" "left alone"
+check "nothing ran" "$(cat "$STATE/ssh.log")" ""
 
 echo
 echo "$PASS passed, $FAIL failed"

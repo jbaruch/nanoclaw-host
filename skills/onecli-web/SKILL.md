@@ -20,38 +20,44 @@ Run, from this skill's directory, on the machine whose browser the owner uses
 scripts/onecli-web.sh open
 ```
 
-The script's header holds its contract and overrides. On the Mini it forwards
-`127.0.0.1:10254` and `127.0.0.1:10256` from the VM through Lima's ssh master.
-Elsewhere it runs itself on the Mini over ssh (alias `mini`), then forwards the
-same two ports here. It checks that the web answers and that the login's
-session endpoint answers. Its stdout is one JSON object whose `url` is the
-page to give the owner.
+The script's header holds its contract and overrides. It checks both ports
+before changing anything, forwards `127.0.0.1:10254` and `127.0.0.1:10256` to
+OneCLI in the Mini's VM (from elsewhere, over ssh alias `mini`), and checks
+that the web and the login's session endpoint answer. Its stdout is one JSON
+object whose `url` is the page to give the owner.
 
 The ports are fixed: the web is built with `http://localhost:10254` as its
 address and `http://localhost:10256` as its API, and the API allows only that
-origin. Forwarding to other local ports breaks the sign-in.
+origin.
 
-If it exits non-zero, show the owner its stderr and stop: a port held by
-another process is the owner's to free.
+If it exits non-zero, show the owner its stderr and stop. It has undone its
+own forwards; a port held by another process is the owner's to free.
 
 Proceed immediately to Step 2.
 
 ## Step 2 — Hand the owner the exact page
 
-Give the owner the printed URL plus the path of the exact page and the button
+Give the owner the printed `url` plus the path of the exact page and the button
 they need, not "open OneCLI". They sign in there themselves. Wait for them to
 say they are done.
 
 Proceed immediately to Step 3.
 
-## Step 3 — Check the result, then close
+## Step 3 — Verify the result
 
-Read the result back from OneCLI before reporting it done: the connection,
-secret or grant exists, and a real request through the gateway succeeds where
-that applies. Then remove the forwards, here and on the Mini:
+Read the result back from OneCLI: the connection, secret or grant exists, and
+a real request through the gateway succeeds where that applies. Record what
+failed, if anything.
+
+Proceed immediately to Step 4, whatever Step 3 found.
+
+## Step 4 — Close
+
+Run, on the same machine as Step 1:
 
 ```bash
 scripts/onecli-web.sh close
 ```
 
-Close even when the owner's step failed. Open again when they retry.
+It removes only this skill's forwards, here and on the Mini. Then report
+Step 3's result. If Step 3 failed, the owner retries from Step 1.
