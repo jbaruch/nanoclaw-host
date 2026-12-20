@@ -108,7 +108,7 @@ if [[ "$last" == *"bash -s -- "* ]]; then # the remote run: the script arrives o
   cat > "$STATE/remote-script"
   if [[ "$last" == *"-- open" ]]; then
     if [[ -n "${REMOTE_FAIL:-}" ]]; then echo "onecli-web: remote failure" >&2; exit 1; fi
-    if [[ -n "${REMOTE_GARBLED:-}" ]]; then echo "Last login: today"; exit 0; fi
+    if [[ -n "${REMOTE_ANSWER+set}" ]]; then printf '%s\n' "$REMOTE_ANSWER"; exit 0; fi
     echo "{\"url\": \"http://localhost:10254/\", \"where\": \"mini\", \"ports\": [10254, 10256], \"created\": [${REMOTE_CREATED-10254, 10256}]}"
   else
     echo '{"removed": [], "left": [], "where": "mini"}'
@@ -123,7 +123,13 @@ if [[ "$lima" -eq 1 ]]; then
       exit 255
       ;;
     forward) for p in $ports; do echo 4242 > "$STATE/forward-$p"; done; exit 0 ;;
-    cancel) for p in $ports; do rm -f "$STATE/forward-$p"; done; exit 0 ;;
+    cancel)
+      for p in $ports; do
+        if [[ "$p" == "${LIMA_CANCEL_FAIL:-}" ]]; then echo "mux_client_forward: cancel failed" >&2; exit 255; fi
+        rm -f "$STATE/forward-$p"
+      done
+      exit 0
+      ;;
   esac
 fi
 if [[ -n "$sock" ]]; then
@@ -140,6 +146,7 @@ if [[ -n "$sock" ]]; then
       exit 255
       ;;
     exit)
+      if [[ -n "${SSH_EXIT_FAIL:-}" ]]; then echo "Control socket connect(...): Permission denied" >&2; exit 255; fi
       while read -r p; do rm -f "$STATE/forward-$p"; done < "$sock"
       rm -f "$sock"
       echo "Exit request sent." >&2
@@ -372,13 +379,54 @@ contains "it exits its own master" "$(cat "$STATE/ssh.log")" "-S $SOCK -O exit m
 contains "and closes what the Mini created" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
 check "no forward here" "$(forwards)" ""
 
-echo "open elsewhere undoes every Mini port when the Mini's answer is unreadable"
+echo "open elsewhere refuses any Mini answer but its open line, and undoes every Mini port"
+for answer in "Last login: today" \
+  'noise "created": [999]' \
+  '{"url": "http://localhost:10254/", "where": "mini", "ports": [10254, 10256], "created": [999]}' \
+  '{"url": "http://localhost:10254/", "where": "mini", "ports": [10254, 10256], "created": [10254]} trailing'; do
+  reset
+  run "REMOTE_ANSWER=$answer" -- open
+  check "[$answer] exits 1" "$RC" 1
+  contains "it says so" "$ERR" "the Mini's open answered with something other than its open line"
+  contains "and closes both ports on the Mini" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
+  lacks "no tunnel here" "$(cat "$STATE/ssh.log")" " -M "
+done
+
+echo "open elsewhere takes the Mini's created list as given"
 reset
-run REMOTE_GARBLED=1 -- open
+run 'REMOTE_ANSWER={"url": "http://localhost:10254/", "where": "mini", "ports": [10254, 10256], "created": [10256]}' MASTER_FAIL=1 -- open
 check "exit" "$RC" 1
-contains "it says so" "$ERR" "the Mini's open answered without a created list"
-contains "and closes both ports on the Mini" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
-lacks "no tunnel here" "$(cat "$STATE/ssh.log")" " -M "
+contains "it closes only 10256 on the Mini" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10256' bash -s -- close"
+
+echo "a failed rollback step doesn't skip the next"
+reset
+run CURL_DOWN=1 SSH_EXIT_FAIL=1 -- open
+check "elsewhere: exit" "$RC" 1
+contains "it names the tunnel it couldn't stop" "$ERR" "COULDN'T stop this run's tunnel"
+contains "and still closes on the Mini" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
+reset
+as_mini
+run CURL_DOWN=1 LIMA_CANCEL_FAIL=10254 -- open
+check "on the Mini: exit" "$RC" 1
+contains "it names the port it couldn't undo" "$ERR" "COULDN'T undo the Mini's 127.0.0.1:10254 forward"
+check "and still undoes the other" "$(forwards)" "forward-10254 "
+
+echo "open whose URL can't be written undoes its forwards"
+reset
+as_mini
+RC=0
+env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl" \
+  "$SCRIPT" open >&- 2> "$WORK/stderr" || RC=$?
+check "on the Mini: exit" "$RC" 1
+check "no forward is left" "$(forwards)" ""
+reset
+RC=0
+env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl" \
+  "$SCRIPT" open >&- 2> "$WORK/stderr" || RC=$?
+check "elsewhere: exit" "$RC" 1
+contains "it stops its tunnel" "$(cat "$STATE/ssh.log")" "-S $SOCK -O exit mini"
+contains "and closes on the Mini" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
+check "no forward here" "$(forwards)" ""
 
 echo "settings that could reach a shell are refused"
 reset

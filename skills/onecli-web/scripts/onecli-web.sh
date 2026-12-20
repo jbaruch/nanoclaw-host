@@ -173,12 +173,18 @@ lima_forward() {
   "$SSH" -F "$LIMA_CONFIG" -O "$1" -L "127.0.0.1:$2:$BRIDGE:$2" "lima-$VM" < /dev/null
 }
 
+# Every port is tried; a port whose cancel fails is reported and makes the return non-zero.
 mini_rollback() {
-  local port
+  local port failed=0
   for port in $1; do
-    lima_forward cancel "$port"
-    log "undid the Mini's 127.0.0.1:$port forward"
+    if lima_forward cancel "$port"; then
+      log "undid the Mini's 127.0.0.1:$port forward"
+    else
+      log "COULDN'T undo the Mini's 127.0.0.1:$port forward: it is still open"
+      failed=1
+    fi
   done
+  return "$failed"
 }
 
 CREATED=""
@@ -258,11 +264,13 @@ local_open() {
   if ! remote=$(on_mini open "$PORTS"); then
     die "opening OneCLI's ports on $MINI failed (its diagnostic is above; it undid its own forwards)"
   fi
-  if [[ "$remote" =~ \"created\":\ \[([0-9, ]*)\] ]]; then
+  # The Mini's stdout is exactly the open line this script prints there, with a created list in order:
+  # anything else is refused, and every port this script may have forwarded on the Mini is undone.
+  if [[ "$remote" =~ ^\{\"url\":\ \"http://localhost:$WEB/\",\ \"where\":\ \"mini\",\ \"ports\":\ \[$WEB,\ $API\],\ \"created\":\ \[($WEB|$API|$WEB,\ $API)?\]\}$ ]]; then
     MINI_CREATED="${BASH_REMATCH[1]//,/}"
   else
-    MINI_CREATED="$PORTS" # unreadable: undo every port this script may have forwarded on the Mini
-    die "the Mini's open answered without a created list: $remote"
+    MINI_CREATED="$PORTS"
+    die "the Mini's open answered with something other than its open line: $remote"
   fi
   # After -f forks, OpenSSH (8.4 on) puts the master's stdin, stdout and stderr on /dev/null: a caller
   # reading this script through a pipe isn't held open by the tunnel. ExitOnForwardFailure reports first.
@@ -318,20 +326,30 @@ fi
 OPEN_DONE=0
 MINI_CREATED=""
 TUNNEL_STARTED=0
+# Each step runs even when an earlier one fails; a failed step is named, and the exit stays non-zero.
 undo_failed_open() {
   local rc=$?
   trap - EXIT
   if [[ "$ACTION" == open && "$OPEN_DONE" -ne 1 ]]; then
+    [[ "$rc" -ne 0 ]] || rc=1
     if [[ "$TUNNEL_STARTED" -eq 1 ]]; then
-      "$SSH" -S "$SOCKET" -O exit "$MINI"
-      log "undid this run's tunnel"
+      if "$SSH" -S "$SOCKET" -O exit "$MINI"; then
+        log "undid this run's tunnel"
+      else
+        log "COULDN'T stop this run's tunnel ($SOCKET): its ports here are still open"
+      fi
     fi
     if [[ -n "$MINI_CREATED" ]]; then
-      on_mini close "$MINI_CREATED" >&2
-      log "undid this run's forwards on the Mini"
+      if on_mini close "$MINI_CREATED" >&2; then
+        log "undid this run's forwards on the Mini"
+      else
+        log "COULDN'T undo this run's forwards on the Mini ($MINI_CREATED): run close"
+      fi
     fi
     if [[ "$where" == mini && -n "$CREATED" ]]; then
-      mini_rollback "$CREATED"
+      if ! mini_rollback "$CREATED"; then
+        log "run close to retry"
+      fi
     fi
   fi
   exit "$rc"
@@ -347,6 +365,6 @@ fi
 "${where}_open"
 verify || die "127.0.0.1 doesn't reach OneCLI on every port of $PORTS (web: /, API: /auth/get-session)"
 log "the web and its login API both answer"
-OPEN_DONE=1
 printf '{"url": "http://localhost:%d/", "where": "%s", "ports": %s, "created": %s}\n' \
   "$WEB" "$where" "$(json_list "$PORTS")" "$(json_list "$CREATED")"
+OPEN_DONE=1 # only once the URL is written: a failed write undoes the forwards like any other failure
