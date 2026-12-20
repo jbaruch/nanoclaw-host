@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.88 — 2026-12-20
+
+- fix(onecli-web): run the script through bash, since a Tessl install drops its executable bit
+
 ## 0.6.87 — 2026-12-20
 
 - feat(onecli-web): open the Mini's OneCLI dashboard for the owner (web and login API ports, from the laptop or the Mini) and close it afterwards
