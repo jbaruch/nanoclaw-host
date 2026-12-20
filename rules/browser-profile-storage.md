@@ -1,6 +1,6 @@
 ---
 alwaysApply: false
-applyTo: "** — when implementing, operating or using authenticated browser persistence, changing or testing the dedicated browser, its agent validator or private CDP relay, or directing or using the rack Mini Screen Sharing handoff"
+applyTo: "** — when handling any browser task, including delegation, worker admission, ownership or recovery, or when implementing, operating or using authenticated browser persistence, changing or testing the dedicated browser, its agent validator or private CDP relay, or directing or using the rack Mini Screen Sharing handoff"
 ---
 
 # Browser Profile Storage

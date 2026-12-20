@@ -40,8 +40,8 @@ producer is deployed and verified, the route remains unavailable.
    tasks, prechecks, stale attempts and replacement workers. Browser jobs keep
    their own admission. A prompt, caller-supplied ID, receipt or browser
    availability is not authority.
-2. Until standing-reader cutover, scheduled Main retains private CDP access to standing
-   tabs. Port Work Inboxes uses it to read pinned Gmail and Slack tabs.
+2. Scheduled Main is fully trusted and owner-only. Until standing-reader
+   cutover it retains private CDP access to standing tabs. Port Work Inboxes uses it to read pinned Gmail and Slack tabs.
    Open any link taken from mail or a Slack item only through the Host's
    signed `browser_job_page` tool. Never follow it via CDP, a standing tab
    or another route, even if the tool refuses or is unavailable. The Host
@@ -195,7 +195,7 @@ Atomically reserve at most five slots including paused workers and unresolved
 reservations. Hold the FIFO head and all later jobs if capacity or any required
 lease is unavailable. Require fresh native Mini free-memory evidence above the
 configurable floor after startup reservations, including the incoming worker.
-Enforce a configurable per-worker memory budget accounting for both its
+Enforce a fixed per-worker memory budget accounting for both its
 container limit and Chrome on macOS. Missing or stale evidence holds dispatch.
 
 On the worker route only the Host helper reaches the private fixed endpoint. On every worker
@@ -220,8 +220,8 @@ Only verified owner completion can resume the same live attempt. Use the
 approved human handoff for secrets and existing action-specific authority for
 effects. Other workers continue.
 
-Authenticated owner cancellation prevents a queued start. On completion,
-failure, rejection, cancellation, expiry or worker death, revoke the grant,
+Authenticated owner cancellation prevents a queued start. Pause expiry cancels the job.
+On completion, failure, rejection, cancellation or worker death, revoke the grant,
 stop the exact worker if still running and reconcile its window receipt with
 live Chrome. Sweep orphans by the same identity checks. Verify disappearance
 before releasing reservations and leases. Quarantine ambiguous or mixed
@@ -243,8 +243,12 @@ Never infer ownership from URL or retry an uncertain close.
 Version standalone records with `schema_version` and runtime tables by applied
 migration. Only the owner migrates. Install compatible readers first and
 verify deployed producer and consumer revisions before activation. On restart
-reconcile durable reservations against live inventory. Unsupported gate
-versions refuse the operation. Rollback disables new dispatch and retains
+reconcile durable reservations against live inventory. The stateful-artifacts gate-store exception covers
+window ownership and lease records in `worker-windows.json`, standing bindings
+in `standing.json`, task receipts and source claims. Readers encountering an
+unsupported version refuse the gated operation and identify the record kind,
+version and required reader update or owner migration. On read, the owner
+migrates and rewrites every accepted older version. Rollback disables new dispatch and retains
 pending jobs, leases, claims and uncertain cleanup, effects and sends for
 reconciliation. A lost terminal result proves neither termination nor safe replay.
 
