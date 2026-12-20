@@ -130,7 +130,7 @@ reset
 as_mini
 run open
 check "exit" "$RC" 0
-check "stdout is the owner's URL" "$OUT" "http://localhost:10254/"
+check "stdout names the owner's URL" "$OUT" '{"url": "http://localhost:10254/", "where": "mini", "ports": [10254, 10256]}'
 check "both forwards exist" "$(forwards)" "forward-10254 forward-10256 "
 contains "it forwards to the VM's bridge" "$(cat "$STATE/ssh.log")" "-O forward -L 127.0.0.1:10256:172.17.0.1:10256 lima-mini-services"
 contains "it checks the VM first" "$(cat "$STATE/limactl.log")" "shell --start=false mini-services -- true"
@@ -155,10 +155,24 @@ echo "open elsewhere runs itself on the Mini, then forwards both ports here"
 reset
 run open
 check "exit" "$RC" 0
-check "stdout is the owner's URL alone" "$OUT" "http://localhost:10254/"
+check "stdout is this machine's answer alone" "$OUT" '{"url": "http://localhost:10254/", "where": "local", "ports": [10254, 10256]}'
 contains "the Mini run gets the settings" "$(head -1 "$STATE/ssh.log")" "mini ONECLI_VM=mini-services ONECLI_BRIDGE=172.17.0.1 bash -s -- open"
 check "the Mini run gets this script" "$(cmp -s "$STATE/remote-script" "$SCRIPT" && echo same)" "same"
 contains "one ssh forwards both ports" "$(tail -1 "$STATE/ssh.log")" "-L 127.0.0.1:10254:127.0.0.1:10254 -L 127.0.0.1:10256:127.0.0.1:10256 mini"
+
+echo "a curl failure that isn't 'nothing listens' stops the script"
+reset
+as_mini
+cat > "$BIN/curl-broken" <<'STUB'
+#!/usr/bin/env bash
+exit 2
+STUB
+chmod +x "$BIN/curl-broken"
+RC=0
+OUT=$(HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl-broken" LSOF="$BIN/lsof" \
+  LIMACTL="$BIN/limactl" "$SCRIPT" open 2> "$WORK/stderr") || RC=$?
+check "exit" "$RC" 1
+contains "the diagnostic names curl's exit" "$(cat "$WORK/stderr")" "curl failed on http://127.0.0.1:10254/ (exit 2)"
 
 echo "settings that could reach a shell are refused"
 reset
@@ -175,6 +189,7 @@ touch "$STATE/forward-10254" "$STATE/forward-10256"
 run close
 check "exit" "$RC" 0
 check "no forward left" "$(forwards)" ""
+check "stdout says what closed" "$OUT" '{"closed": [10254, 10256], "where": "mini"}'
 contains "it cancels on the Lima master" "$(cat "$STATE/ssh.log")" "-O cancel -L 127.0.0.1:10254:172.17.0.1:10254 lima-mini-services"
 
 echo "close elsewhere leaves a listener that isn't ssh alone"

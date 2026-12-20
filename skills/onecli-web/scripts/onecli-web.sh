@@ -22,7 +22,9 @@
 #     ONECLI_BRIDGE  address OneCLI publishes its ports on in the VM
 #                    (default: 172.17.0.1, the compose's ONECLI_BIND_HOST)
 #     SSH CURL LSOF LIMACTL  binaries; tests replace them with stubs
-#   Output: progress on stderr; on open, the URL for the owner on stdout.
+#   Output: progress on stderr. stdout is one JSON object:
+#     open:  {"url": "http://localhost:10254/", "where": "mini"|"local", "ports": [10254, 10256]}
+#     close: {"closed": [10254, 10256], "where": "mini"|"local"}
 #   Exit:  0 on success; 1 with a diagnostic on stderr otherwise; 2 on usage.
 
 set -euo pipefail
@@ -58,14 +60,15 @@ ACTION="$1"
 
 LIMA_CONFIG="$HOME/.lima/$VM/ssh.config"
 
-# The HTTP status of a local URL, or 000 when nothing answers.
+# The HTTP status of a local URL, or 000 when nothing answers. Any other curl failure stops the script.
 status() {
-  local code
-  if code=$("$CURL" -s -o /dev/null -m 5 -w '%{http_code}' "$1"); then
-    printf '%s' "$code"
-  else
-    printf '000'
-  fi
+  local code rc=0
+  code=$("$CURL" -s -o /dev/null -m 5 -w '%{http_code}' "$1") || rc=$?
+  case "$rc" in
+    0) printf '%s' "$code" ;;
+    7 | 28 | 52 | 56) printf '000' ;; # refused, timed out, empty reply, reset: nothing listens there
+    *) die "curl failed on $1 (exit $rc)" ;;
+  esac
 }
 
 answers() {
@@ -170,6 +173,7 @@ fi
 
 if [[ "$ACTION" == close ]]; then
   "${where}_close"
+  printf '{"closed": [%d, %d], "where": "%s"}\n' "$WEB" "$API" "$where"
   exit 0
 fi
 
@@ -178,4 +182,4 @@ for port in "$WEB" "$API"; do
   answers "$port" || die "127.0.0.1:$port doesn't reach OneCLI after forwarding (web: /, API: /auth/get-session)"
 done
 log "the web and its login API both answer"
-echo "http://localhost:$WEB/"
+printf '{"url": "http://localhost:%d/", "where": "%s", "ports": [%d, %d]}\n' "$WEB" "$where" "$WEB" "$API"
