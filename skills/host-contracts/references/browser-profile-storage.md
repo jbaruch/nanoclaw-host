@@ -194,8 +194,8 @@ deployed and verified.
    `https://files.slack.com` and a path of the form
    `/files-pri/<TEAM>-<FILE>/…` or `/files-tmb/<TEAM>-<FILE>-<hash>/…` whose
    `<TEAM>` matches the configured ID.
-3. Use GET only. Limit scheduled clip fetches to 10 per occurrence across
-   attempts. Before reading the final response body, require a
+3. Use GET only. Limit clip fetches to 10 per run, counted in Host
+   memory for that run. Before reading the final response body, require a
    `Content-Type` of `audio/*` or `video/mp4` and reject a declared length
    over 10 MB. Stop reading at 10 MB and refuse an oversized body.
 4. Write the bytes to a per-run path mounted only into the admitted run's

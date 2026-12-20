@@ -2,7 +2,7 @@
 
 ## 0.6.90 — 2026-12-20
 
-- feat(browser): Add a Main-only Slack voice-clip fetch
+- feat(browser): Add a Main-only Slack voice-clip fetch contract
 
 ## 0.6.89 — 2026-12-20
 
