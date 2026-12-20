@@ -28,9 +28,9 @@
 ## Scheduled Main source read
 
 Narrow exception for scheduled cadence occurrences of registered literal Main
-reading the source page behind a notification. It lets the Work Inboxes, Email
-surface and Trips runs open the item a mail or Slack notification points to
-instead of relying on its preview. It adds no API or OAuth access. Until the
+reading approved read-only resources. Work Inboxes, Email surface and Trips
+use it to open the item a mail or Slack notification points to instead of
+relying on its preview. It adds no API or OAuth access. Until the
 producer is deployed and verified, the route remains unavailable.
 
 1. Only the NanoClaw Host admits a run. It requires registered literal Main
@@ -43,9 +43,12 @@ producer is deployed and verified, the route remains unavailable.
    availability is not authority.
 2. Scheduled Main is fully trusted and retains private CDP access to standing
    tabs. Port Work Inboxes uses it to read pinned Gmail and Slack tabs.
-   Open a link from the notification being carded only through the Host's
+   Open any link taken from mail or a Slack item only through the Host's
    signed `browser_job_page` tool. Never follow it via CDP, a standing tab
-   or another route, even if the tool refuses or is unavailable.
+   or another route, even if the tool refuses or is unavailable. The Host
+   does not bind a URL to a specific notification; its boundary is the
+   admission in item 1 plus the Source navigation checks below, which
+   accept only read-only resources on the approved origins.
 3. The Host opens one source window per occurrence and reuses it between
    items. Apply the Source navigation checks below on every read. Return only
    rendered text, at most 8,192 characters per read and 20 reads per occurrence.
