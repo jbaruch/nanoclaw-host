@@ -270,7 +270,7 @@ local_open() {
   rc=0
   remote=$(on_mini open "$PORTS") || rc=$?
   if [[ "$rc" -ne 0 ]]; then
-    die "opening OneCLI's ports on $MINI failed (exit $rc; its diagnostic is above, and it undid its own forwards)"
+    die "opening OneCLI's ports on $MINI failed (exit $rc; its diagnostic is above). Run close: it removes whatever of this script's is left"
   fi
   # The Mini's stdout is exactly the open line this script prints there, with a created list in order:
   # anything else is refused, and every port this script may have forwarded on the Mini is undone.
@@ -348,7 +348,7 @@ undo_failed_open() {
       if [[ "$step" -eq 0 ]]; then
         log "undid this run's tunnel"
       else
-        log "COULDN'T stop this run's tunnel ($SOCKET; ssh -O exit exit $step): its ports here are still open"
+        log "COULDN'T stop this run's tunnel ($SOCKET; ssh -O exit exit $step): its ports here are still open; run close to retry"
       fi
     fi
     if [[ -n "$MINI_CREATED" ]]; then
@@ -357,7 +357,7 @@ undo_failed_open() {
       if [[ "$step" -eq 0 ]]; then
         log "undid this run's forwards on the Mini"
       else
-        log "COULDN'T undo this run's forwards on the Mini ($MINI_CREATED; its close exit $step): run close"
+        log "COULDN'T undo this run's forwards on the Mini ($MINI_CREATED; its close exit $step): run close to retry"
       fi
     fi
     if [[ "$where" == mini && -n "$CREATED" ]]; then

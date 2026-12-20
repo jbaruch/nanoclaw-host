@@ -30,10 +30,11 @@ The ports are fixed: the web is built with `http://localhost:10254` as its
 address and `http://localhost:10256` as its API, and the API allows only that
 origin.
 
-If it exits non-zero, show the owner its stderr and stop. It has undone its
-own forwards; a port held by another process is the owner's to free.
+If it exits non-zero, show the owner its stderr, run Step 4 (close) to remove
+whatever of this script's forwards a failed rollback left, report what close
+printed, and stop. A port held by another process is the owner's to free.
 
-Proceed immediately to Step 2.
+Otherwise proceed immediately to Step 2.
 
 ## Step 2 — Hand the owner the exact page
 

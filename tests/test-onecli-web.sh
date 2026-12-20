@@ -107,7 +107,10 @@ fi
 if [[ "$last" == *"bash -s -- "* ]]; then # the remote run: the script arrives on stdin
   cat > "$STATE/remote-script"
   if [[ "$last" == *"-- open" ]]; then
-    if [[ -n "${REMOTE_FAIL:-}" ]]; then echo "onecli-web: remote failure" >&2; exit 1; fi
+    if [[ -n "${REMOTE_FAIL:-}" ]]; then
+      echo "onecli-web: COULDN'T undo the Mini's 127.0.0.1:10254 forward (ssh -O cancel exit 255): it is still open" >&2
+      exit 1
+    fi
     if [[ -n "${REMOTE_ANSWER+set}" ]]; then printf '%s\n' "$REMOTE_ANSWER"; exit 0; fi
     echo "{\"url\": \"http://localhost:10254/\", \"where\": \"mini\", \"ports\": [10254, 10256], \"created\": [${REMOTE_CREATED-10254, 10256}]}"
   else
@@ -438,7 +441,15 @@ contains "on the Mini" "$ERR" "couldn't forward 127.0.0.1:10256 on the Mini to 1
 check "and the earlier forward is undone" "$(forwards)" ""
 reset
 run REMOTE_FAIL=1 -- open
-contains "the Mini's open" "$ERR" "failed (exit 1; its diagnostic is above"
+contains "the Mini's open" "$ERR" "failed (exit 1; its diagnostic is above). Run close"
+
+echo "a Mini open whose own rollback failed is not reported as undone"
+reset
+run REMOTE_FAIL=1 -- open
+check "exit" "$RC" 1
+contains "the Mini's rollback failure comes through" "$ERR" "COULDN'T undo the Mini's 127.0.0.1:10254 forward (ssh -O cancel exit 255): it is still open"
+lacks "nothing claims the forwards were undone" "$ERR" "undid"
+contains "it points at close" "$ERR" "Run close: it removes whatever of this script's is left"
 
 echo "open whose URL can't be written undoes its forwards"
 reset
