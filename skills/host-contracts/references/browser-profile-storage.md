@@ -349,9 +349,30 @@ to `running` and marks pending alternatives in the same card row `superseded`.
 
 Private Trips result v1: `schema_version` (integer `1`), `job_id`, `mailbox`
 and `thread` (strings), `queue_generation` (integer), `account` and `scope`
-(verified strings), `observations` (bounded array of structured objects),
-`completion` and `cleanup` (strings from the workflow's declared outcomes) and
-`consumed_at` (timestamp or null, default null).
+(verified strings), `observations` (array, at most 50), `completion` and
+`cleanup` (closed sets below) and `consumed_at` (timestamp or null, default
+null). Admin refuses a value outside either set.
+
+Each observation is an object with no other fields. Required: `trip_id`
+(string, the stable booking reference), `kind` (`flight` or `hotel`), `state`
+(`booked` or `canceled`), `start` and `end` (local `YYYY-MM-DD`, or a
+timestamp with explicit numeric UTC offset only when the portal shows both
+time and offset), `confirmation_present` (boolean, never the code itself),
+`source_path` (portal URL path without host, query or fragment) and
+`observed_at` (UTC timestamp). Flights add `from`, `to` (IATA), `airline` and
+`number` (strings); hotels add `city`. Optional `timezone` (IANA, default
+absent) only when the portal or verified lodging location establishes it; a
+hotel needs it to project. Never infer it from a city or offset. Omit rather
+than guess. No names, links or other private fields.
+
+`completion` values: `complete` (every trip in scope was read), `verified_empty`
+(the portal positively showed no trips), `incomplete` (the read stopped or was
+partial), `refused` (login, account or scope check failed; no portal data
+trusted). `cleanup` values: `closed` (the worker window was closed and
+verified), `quarantined` (left isolated for Core cleanup), `uncertain`
+(closure not proven). Admin clears the matching queue generation only for
+`complete` or `verified_empty` with `closed`; every other combination keeps it
+pending.
 
 | Record | Writer | Readers |
 | --- | --- | --- |
