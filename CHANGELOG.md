@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.84 — 2026-12-20
+
+- docs(host-contracts): let scheduled Main read notification sources through the Host page tool with origin and resource checks before each request, including redirects
+
 ## 0.6.83 — 2026-12-16
 
 - docs(host-contracts): add host-side `/inflight` as a named `task_occurrences` reader
