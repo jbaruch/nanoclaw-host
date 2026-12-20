@@ -23,9 +23,9 @@ Shows two sections:
 - `{name} (new)` — new skill, not yet in any plugin
 - `{name} (override via tessl__{name})` — patch to an existing plugin skill
 
-**Staged files** — every regular file under `groups/{group}/staging/{tile-name}/`:
-- Listed by plugin subdirectory: rules (e.g., `nanoclaw-untrusted/internal-reasoning.md`) and each file of a staged skill directory (e.g., `nanoclaw-admin/skills/x/SKILL.md`, `.../scripts/run.sh`)
-- The path segment is literally `{tile-name}` in staging even though the directory it holds is named for a plugin repo — it is a real path, not prose
+**Staged files** — every regular file under `groups/{group}/staging/`, one directory per plugin (`staging/<plugin>/`):
+- Rules under `<plugin>/rules/` (e.g., `nanoclaw-untrusted/rules/internal-reasoning.md`) and each file of a staged skill directory under `<plugin>/skills/` (e.g., `nanoclaw-admin/skills/x/SKILL.md`, `nanoclaw-admin/skills/x/scripts/run.sh`)
+- Promotion ships only `rules/*` and `skills/*`; a file elsewhere is listed but not promoted
 
 Empty sections mean nothing pending for that type.
 
@@ -37,8 +37,8 @@ Skills:
   morning-brief (override via tessl__morning-brief)
 
 Staged files:
-  nanoclaw-untrusted/bad-actor-disengage.md
-  nanoclaw-core/not-for-me-silence.md
+  nanoclaw-untrusted/rules/bad-actor-disengage.md
+  nanoclaw-core/rules/not-for-me-silence.md
 ```
 
 Finish here.
