@@ -270,7 +270,9 @@ effects. Other workers continue.
 Authenticated owner cancellation prevents a queued start. Pause expiry cancels the job.
 On completion, failure, rejection, cancellation or worker death, revoke the grant,
 stop the exact worker if still running and reconcile its window receipt with
-live Chrome. Sweep orphans by the same identity checks. Verify disappearance
+live Chrome. Sweep orphans by the same identity checks; every age-based
+untracked-tab sweep treats a target in a live window receipt as tracked,
+including while its job is paused. Verify disappearance
 before releasing reservations and leases. Quarantine ambiguous or mixed
 ownership and uncertain closes, including after Chrome or Host restart.
 Never infer ownership from URL or retry an uncertain close.
@@ -318,7 +320,9 @@ Sources are configured names. Target IDs are unique strings matching
 
 To migrate to v2, Core writes `schema_version: 2` and takes `chrome_instance`
 (string) and `standing_window_id` (integer) from live inventory. Quarantine
-the file if identity is ambiguous. Convert each v1 map entry to
+the file if identity is ambiguous. If no standing window exists (for
+example after a Chrome restart), create it as v1 Core does today, then
+migrate; absence is not ambiguity. Convert each v1 map entry to
 `{source, target_id: targetId, leased_by: null}` in the `bindings` array.
 `leased_by` holds a job ID string or null. Copy `uncertain` intact. A source
 in both collections retains its binding and stays uncertain, blocking reuse,
