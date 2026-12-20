@@ -112,10 +112,13 @@ existing Host-only `browser-tab-state` volume
 (`/var/lib/nanoclaw-browser-tabs`), outside agent mounts. The digest is
 lowercase hex SHA-256 of the compact UTF-8 JSON array `["task", task_id]`,
 using the exact ledger value. The JSON object contains exactly
-`schema_version` (integer `1`), `scheduled_for` (the claimed occurrence's
+`schema_version` (integer `2`), `scheduled_for` (the claimed occurrence's
 exact ledger string), `attempt` (the ledger's positive integer `attempts` at
 claim time) and `started_at` (that attempt's exact ledger timestamp string).
-Only Core reads and writes it.
+Only Core reads and writes it. Version 1 (one claim per occurrence, keyed by
+`["occurrence", task_id, scheduled_for]`) was never deployed, so no version 1
+claim exists to migrate. If one is found, refuse activation until the Core
+owner accounts for it.
 
 - An absent slot is unspent. A slot whose `scheduled_for` is the same as or
   later than the occurrence's is spent.
@@ -161,7 +164,8 @@ Core and agent-runner revisions. Require these offline tests.
   second open after restart or retry, even on a new attempt, and blocks an
   earlier occurrence. A later occurrence replaces the slot, leaving one claim
   file per task. Simultaneous claims for an absent slot open at most one
-  window, and an invalid or unsupported slot refuses.
+  window, older and newer contenders racing on an existing slot leave the
+  latest occurrence in it, and an invalid or unsupported slot refuses.
 - Exit and cancel close by target ID, never by URL.
 - Interactive tab requests are refused, the page tool appears only for
   admitted runs, standing-tab access remains available and browser jobs are
