@@ -143,3 +143,7 @@ to force a downgrade. Reverting binaries alone does not undo the migration
 or make a v1-only build safe. A full rollback to v1-only requires compatible
 state established through the owner's recovery procedure, with the replay
 fence preserved, before reverting readers.
+
+## Browser jobs
+
+Associate jobs with the exact incarnation, occurrence, attempt and container under the browser contract. Ordinary occurrence semantics still apply. Missing results grant no termination or replay proof. See [Asynchronous browser workers](browser-profile-storage.md#asynchronous-browser-workers).

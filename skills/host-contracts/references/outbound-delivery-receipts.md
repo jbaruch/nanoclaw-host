@@ -52,3 +52,7 @@ A capacity refusal rolls back only new undispatched work. Preserve existing
 uncertainty, consumed slots and acknowledgments. Do not prune, evict, reset or
 invent records to fit; use the active domain's reviewed owner upgrade or restore
 contract. An admitted native acknowledgment does not create a new effect intent.
+
+## Browser jobs
+
+Apply the browser contract to independent owner previews, anchored terminal replies and private scheduled results. Retain native delivery receipts and uncertain sends for reconciliation. See [Asynchronous browser workers](browser-profile-storage.md#asynchronous-browser-workers).

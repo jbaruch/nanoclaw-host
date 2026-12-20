@@ -40,8 +40,9 @@ producer is deployed and verified, the route remains unavailable.
    tasks, prechecks, stale attempts and replacement workers. Browser jobs keep
    their own admission. A prompt, caller-supplied ID, receipt or browser
    availability is not authority.
-2. Scheduled Main is fully trusted and retains private CDP access to standing
-   tabs. Port Work Inboxes uses it to read pinned Gmail and Slack tabs.
+2. Scheduled Main is fully trusted and owner-only. Until standing-reader
+   cutover it retains private CDP access to standing tabs. Port Work Inboxes
+   uses it to read pinned Gmail and Slack tabs.
    Open any link taken from mail or a Slack item only through the Host's
    signed `browser_job_page` tool, except a voice clip under Main Slack
    voice-clip fetch. Never follow it via CDP, a standing tab or any other
@@ -217,6 +218,204 @@ team IDs, disallowed origins or paths on any hop, unsupported types,
 oversized declared or streamed bodies, and an 11th fetch within one run;
 verify a fresh allowance in the next admitted run or attempt.
 Verify scratch isolation and cleanup on exit, cancel and Host start.
+
+## Asynchronous browser workers
+
+New routes are unavailable until the producer is deployed and verified. At
+cutover every browser task leaves interactive Main, including local browsing,
+standing reads and sign-in. Remove interactive relay attachment, task-tab
+rights and local fallback. The Host handles voice-clip byte fetches under Main
+Slack voice-clip fetch, with its own admission. Migrate scheduled standing readers
+before retiring their direct access. Run browser cadences through worker
+admission after their existing precheck, retaining the source occurrence and
+every notification-read restriction above. No generic scheduled browser grant.
+
+### Admission and ownership
+
+Core persists the idempotent job, bounded workflow and verified origin before
+Main acknowledges with job ID and FIFO position and continues chatting. Each
+job gets a fresh isolated container in a dedicated browser session under the
+Host-verified configured Main registration. Interactive Main remains runnable.
+Atomically reserve at most five slots including paused workers and unresolved
+reservations. Hold the FIFO head and all later jobs if capacity or any required
+lease is unavailable. Require fresh native Mini free-memory evidence above the
+configurable floor after startup reservations, including the incoming worker.
+Enforce a fixed per-worker memory budget accounting for both its
+container limit and Chrome on macOS. Missing or stale evidence holds dispatch.
+
+On the worker route only the Host helper reaches the private fixed endpoint. On every worker
+operation verify a signed, operation-specific, single-use request against the
+live job, occurrence, attempt, actual container and exact owned or leased target.
+Deny raw CDP. Tile one new window per worker alongside the single Host-owned
+standing window without overlap. The standing window holds only the Host
+standing list: sources a schedule reads more often than hourly. Every other
+source opens and closes per task. Verify geometry and record the initial target
+before granting use. Cap task tabs at one per window, including popups, unless
+a reviewed workflow requires a higher enforced bound. Select targets without
+activating windows. Atomically lease all required standing targets exclusively
+before launch. Never copy, move or close a standing target.
+
+### Owner interaction and cleanup
+
+Expose job ID, state and queue position in owner status. Key transient owner-only
+progress by chat and job, retiring each independently of Main and other jobs.
+For MFA, CAPTCHA or an approved workflow requiring confirmation, pause that
+worker's operations, retain its window, slot and leases, and issue an owner-only
+card. Bind its single-use callback to job, occurrence, attempt, target, exact
+action and configurable expiry. Coordinate the watchdog with that deadline.
+Only verified owner completion can resume the same live attempt. Use the
+approved human handoff for secrets and existing action-specific authority for
+effects. Other workers continue.
+
+Authenticated owner cancellation prevents a queued start. Pause expiry cancels the job.
+On completion, failure, rejection, cancellation or worker death, revoke the grant,
+stop the exact worker if still running and reconcile its window receipt with
+live Chrome. Sweep orphans by the same identity checks; every age-based
+untracked-tab sweep treats a target in a live window receipt as tracked,
+including while its job is paused. Verify disappearance
+before releasing reservations and leases. Quarantine ambiguous or mixed
+ownership and uncertain closes, including after Chrome or Host restart.
+Never infer ownership from URL or retry an uncertain close.
+
+### State, delivery and rollback
+
+| Record and version | Sole writer and reader contract |
+| --- | --- |
+| Scheduled tasks and occurrences, existing Core scheduler migrations | Preserve task incarnation, occurrence and attempt semantics. Core scheduler associates the admitted job and container with that attempt. |
+| Browser jobs v2, successor migration to Core migration 42 | Core scheduler preserves idempotency and delivery receipts and binds workflow, bounded inputs, origin, phase, deadline, destination and cleanup outcome. |
+| Host-only `worker-windows.json` v1 and `standing.json` v2 | Core browser manager serializes atomic writes in `browser-tab-state`. Window receipts bind job, occurrence, attempt, container, memory reservation, Chrome instance, window, exact targets, leases and cleanup phase. Standing v2 preserves v1 bindings and uncertain sources and adds Chrome instance and standing window identity. |
+| Task receipts and markers v1, source claims v2 | Core retains exact targets, holds, closing markers and spent claims as cleanup and reopen vetoes. |
+| New browser-pause payload v1 | Core stores worker bindings in the native callback row, which controls single-use resolution. |
+| Private Trips result v1 | Core writes a bounded projection for Admin, binding job, mailbox, thread and queue generation to verified account, scope, structured observations, completion and cleanup. Retain until consumed or reconciled. |
+| Gmail Trips queue, schema 16 | Admin Work Inboxes alone migrates schema 15 booleans to generation-bound trigger, job and reconciliation state. Re-resolve legacy triggers through authorized evidence before submission. |
+
+#### Record schemas
+
+Each record is a UTF-8 JSON object. Fields are required unless optional or
+defaulted. Timestamps are UTC ISO-8601 strings. Readers ignore unknown fields
+only within an accepted version. Callbacks and Trips results stay in their
+owners' stores. For files in the Host-only `browser-tab-state` volume
+(`/var/lib/nanoclaw-browser-tabs`), stage and sync, publish by rename
+(exclusive hard link for task receipts and markers), then sync the directory.
+
+The new `/var/lib/nanoclaw-browser-tabs/worker-windows.json` v1 contains
+`schema_version` (integer `1`) and `windows` (array, default `[]`) with one
+window receipt per admitted job. Never migrate task receipts or markers into it.
+
+| Field | Type | Default |
+| --- | --- | --- |
+| `job_id` | string | none |
+| `occurrence` | string, exact ledger `scheduled_for` | none |
+| `attempt` | integer ≥ 1 | none |
+| `container` | string | none |
+| `memory_reservation_mb` | integer > 0 | none |
+| `chrome_instance`, `window_id` | string, integer | none |
+| `targets`, `leases` | arrays of target IDs | `[]` |
+| `phase` | `reserved`, `running`, `paused`, `closing`, `closed` or `quarantined` | `reserved` |
+
+`/var/lib/nanoclaw-browser-tabs/standing.json` v1 requires all three fields
+`{schema_version: 1, bindings: Record<source, targetId>, uncertain: string[]}`.
+Sources are configured names. Target IDs are unique strings matching
+`^[A-Za-z0-9_-]{1,128}$`. Uncertain sources are unique.
+
+To migrate to v2, Core writes `schema_version: 2` and takes `chrome_instance`
+(string) and `standing_window_id` (integer) from live inventory. Quarantine
+the file if identity is ambiguous. If no standing window exists (for
+example after a Chrome restart), create it as v1 Core does today, then
+migrate; absence is not ambiguity. Convert each v1 map entry to
+`{source, target_id: targetId, leased_by: null}` in the `bindings` array.
+`leased_by` holds a job ID string or null. Copy `uncertain` intact. A source
+in both collections retains its binding and stays uncertain, blocking reuse,
+lease and recreation until reconciled. Both v2 arrays default to `[]`.
+
+Source claims v2 follow Claim state above. Core's per-target v1 files remain
+unchanged. The run and target IDs must match their filename components.
+
+- `tab-<runId>-<targetId>.json` holds `{schema_version: 1, runId, targetId, turnId?}`.
+  `runId` is 64 lowercase hex digits and `targetId` uses the format above.
+  Without the optional lowercase UUID string `turnId`, a receipt still
+  supports orphan cleanup but cannot prove active turn ownership.
+- Separate `hold-<targetId>` and `closing-<targetId>` markers hold
+  `{schema_version: 1, kind, targetId}` with `kind` equal to `hold` or `closing`
+  respectively. Preserve both cleanup vetoes.
+
+The new browser-pause payload v1 is action-specific JSON in the existing
+`telegram_callbacks.payload_json` (Core migration 25). It contains
+`schema_version: 1`, `job_id`, `occurrence`, `attempt` (as in the window receipt)
+and `target` (exact target ID string). The native row owns `callback_id`,
+`action`, `expires_at` and `status` and remains the sole single-use authority.
+Core's `claimMessageCallback` atomically moves the matching `pending` callback
+to `running` and marks pending alternatives in the same card row `superseded`.
+
+Private Trips result v1: `schema_version` (integer `1`), `job_id`, `mailbox`
+and `thread` (strings), `queue_generation` (integer), `account` and `scope`
+(verified strings), `observations` (array, at most 50), `completion` and
+`cleanup` (closed sets below) and `consumed_at` (timestamp or null, default
+null). Admin refuses a value outside either set.
+
+Each observation is an object with no other fields. Required: `trip_id`
+(string, the stable booking reference), `kind` (`flight` or `hotel`), `state`
+(`booked` or `canceled`), `start` and `end` (local `YYYY-MM-DD`, or a
+timestamp with explicit numeric UTC offset only when the portal shows both
+time and offset), `confirmation_present` (boolean, never the code itself),
+`source_path` (portal URL path without host, query or fragment) and
+`observed_at` (UTC timestamp). Flights add `from`, `to` (IATA), `airline` and
+`number` (strings); hotels add `city`. Optional `timezone` (IANA, default
+absent) only when the portal or verified lodging location establishes it; a
+hotel needs it to project. Never infer it from a city or offset. Omit rather
+than guess. No names, links or other private fields.
+
+`completion` values: `complete` (every trip in scope was read), `verified_empty`
+(the portal positively showed no trips), `incomplete` (the read stopped or was
+partial), `refused` (login, account or scope check failed; no portal data
+trusted). `cleanup` values: `closed` (the worker window was closed and
+verified), `quarantined` (left isolated for Core cleanup), `uncertain`
+(closure not proven). Admin clears the matching queue generation only for
+`complete` or `verified_empty` with `closed`; every other combination keeps it
+pending.
+
+| Record | Writer | Readers |
+| --- | --- | --- |
+| `worker-windows.json`, `standing.json`, task receipts and markers | Core browser manager alone | Core admission, cleanup and sweeper |
+| Source claims | Core alone | Core claim path |
+| Browser-pause payload | Core callback store alone | Native owner handler, Core watchdog |
+| Private Trips result | Core alone | Admin Work Inboxes alone |
+
+Readers never write. Accept only the versions listed here, including standing
+v1 for migration to v2.
+
+Version standalone records with `schema_version` and runtime tables by applied
+migration. Only the owner migrates. Install compatible readers first and
+verify deployed producer and consumer revisions before activation. On restart
+reconcile durable reservations against live inventory. The stateful-artifacts gate-store exception covers
+window ownership and lease records in `worker-windows.json`, standing bindings
+in `standing.json`, task receipts and markers, source claims, browser-pause payloads
+and private Trips results. Readers encountering an
+unsupported version refuse the gated operation and identify the record kind,
+version and required reader update or owner migration. On read, the owner
+migrates and rewrites every accepted older version. Rollback disables new dispatch and retains
+pending jobs, leases, claims and uncertain cleanup, effects and sends for
+reconciliation. A lost terminal result proves neither termination nor safe replay.
+
+Core delivers one terminal conversational result through native transport to
+the saved chat, topic and originating message and records the send outcome.
+Scheduled Trips results go to the private Admin projection without a fabricated
+reply anchor. Under its state lock Admin persists verified observations before
+clearing only the matching generation on confirmed cleanup and complete
+coverage (including verified empty). Partial, refused or ambiguous results and
+newer generations stay pending. Gmail disposition and advancement continue.
+
+### Worker rollout verification
+
+Before activation, use disposable Chrome to exercise two simultaneous jobs
+from different messages in one topic. Require Main to answer a third message
+while both run. Fill five slots, check the sixth position, then pause one job
+and finish another. Verify exclusive leases, refusal of cross-worker operations,
+independent previews, exact cancellation, window cleanup and reply anchors.
+Repeat under low memory, popup overflow, worker death, Host or Chrome restart
+and uncertain delivery. Verify the installed Navan producer and Admin reader
+with duplicate triggers, new mail, verified empty and incomplete reads.
+Legacy browser-precheck events supply no coverage or recovery proof.
 
 ## Rack Mini Operator Handoff
 

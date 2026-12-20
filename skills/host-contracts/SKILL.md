@@ -23,7 +23,7 @@ path within this installed plugin, or this repository when maintaining it.
 A path rewritten by ACR is relative to the consumer project. Missing or
 unreadable content stops the affected action until the plugin is repaired.
 
-For browser persistence, native agent validation or relay CI, read the full
+For asynchronous worker admission, ownership, recovery, browser persistence, native agent validation or relay CI, read the full
 [browser profile contract](references/browser-profile-storage.md).
 
 For private viewer enrollment or access, read the full reference required by

@@ -16,6 +16,11 @@ Read `skills/host-contracts/references/rules/scheduled-task-gate.md` before crea
 - Declare `script` when a precheck is required.
 - This gate does not relax any explicit requirements for ad-hoc work or idempotency.
 
+## Dedicated Browser Jobs
+
+- Persist an explicit model and due-now isolated `once` schedule for each dedicated browser job. Admit through the browser worker contract only. Ordinary one-shots receive no browser authority.
+- Narrow exception for scheduled Work Inboxes submission. Applies when a scheduled Main Work Inboxes run submits a dedicated Navan browser job. Preconditions are binding: read `skills/host-contracts/references/rules/scheduled-task-gate.md` Work Inboxes preconditions before relying on it. Every other scheduled caller lacks this submission route.
+
 ## Model Omission
 
 - The Host resolves and persists the destination's effective scheduled model at admission for qualifying model-less requests. Record the model as implicit and not owner-approved.

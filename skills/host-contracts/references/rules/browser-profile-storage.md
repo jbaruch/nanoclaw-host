@@ -1,6 +1,6 @@
 ---
 alwaysApply: false
-applyTo: "** — when implementing, operating or using authenticated browser persistence, changing or testing the dedicated browser, its agent validator or private CDP relay, or directing or using the rack Mini Screen Sharing handoff"
+applyTo: "** — when handling any browser task, including delegation, worker admission, ownership or recovery, or when implementing, operating or using authenticated browser persistence, changing or testing the dedicated browser, its agent validator or private CDP relay, or directing or using the rack Mini Screen Sharing handoff"
 ---
 
 # Browser Profile Storage
@@ -14,7 +14,8 @@ applyTo: "** — when implementing, operating or using authenticated browser per
 ## Boundary
 
 - Only the registered Main group whose folder equals the host-configured `MAIN_GROUP_FOLDER` (default `main`) may control the private browser bridge. The Host alone verifies this identity. Keep the plain private profile folder out of agent mounts, logs, every Git repository and all backups, including Time Machine. Never expose CDP, export credentials or clear authentication on routine deployment. Hand MFA to the operator.
-- Scheduled Main keeps private CDP access to standing tabs. Open notification links only through the Host page tool under the reference's Scheduled Main source read exception. The Host must enforce approved HTTPS origins and read-only paths before every navigation request, including redirects. No clicks, forms, scripts or sign-in.
+- Until the verified worker cutover, scheduled Main keeps private CDP access to standing tabs. Except for voice clips covered by Main Slack voice-clip fetch, open notification links only through the Host page tool under the reference's Scheduled Main source read exception. The Host must enforce approved HTTPS origins and read-only paths before every navigation request, including redirects. No clicks, forms, scripts or sign-in.
+- Apply the Asynchronous browser workers section before delegation, worker admission, standing leases or recovery. At cutover Main delegates every browser task.
 - Fetch a Slack voice clip's bytes only under the reference's Main Slack voice-clip fetch exception.
 - Keep the native agent validator and main-only access checks on every consumer PR. Keep the Chromium smoke test until the reviewed Mini cutover.
 - At cutover the consumer must validate the unmodified shipped config with `nginx -t` in the Compose-pinned nginx image. Prefer starting it unchanged. The binding reference permits only one strictly checked upstream change to synthetic loopback in a disposable test copy. In either case require real unprivileged, read-only startup in the same image and isolated HTTP discovery rewrite and WebSocket upgrade and echo checks.
