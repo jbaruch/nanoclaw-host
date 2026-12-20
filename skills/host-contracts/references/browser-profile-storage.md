@@ -175,6 +175,31 @@ and outcomes without credentials or page contents. Do not force a run or widen
 access to obtain evidence. Missing or failed verification leaves the route
 unavailable.
 
+## Main Slack voice-clip fetch
+
+Narrow exception for the NanoClaw Host fetching one Slack voice clip's bytes
+for configured Main (the registered Main group whose folder equals the
+host-configured `MAIN_GROUP_FOLDER`). Work Slack is reachable only through
+Main's private browser session. It adds no API or OAuth access. Until the
+producer is deployed and verified, the route remains unavailable.
+
+1. Admission is the same as Scheduled Main source read item 1 (including its
+   per-operation ledger recheck) for a scheduled cadence occurrence, or an
+   owner turn of that Main group. Refuse everything else.
+2. Input is a Slack file ID or a `https://files.slack.com` URL taken from the
+   item being read. A caller-supplied ID or URL is not authority beyond
+   selecting the file in the admitted item.
+3. The Host fetches inside the private browser session. Admit only the origin
+   `https://files.slack.com` (not added to the Source navigation table),
+   content type `audio/*` or `video/mp4`, and at most 10 MB. Apply the origin
+   check to every redirect hop. Refuse any other origin, type or size, naming
+   only the refused hostname.
+4. Return the bytes only to a scratch path the container can read once. Never
+   return cookies, headers or the URL.
+5. Never expose CDP, contact another origin or navigate a standing tab.
+
+Every other fetch stays outside this exception.
+
 ## Rack Mini Operator Handoff
 
 This approval applies to the operator-owned rack Mac mini hosting

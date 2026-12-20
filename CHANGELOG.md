@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.90 — 2026-12-20
+
+- feat(browser): Main-only Slack voice-clip fetch contract
+
 ## 0.6.89 — 2026-12-20
 
 - fix(host-contracts): name Main by its configured folder
