@@ -287,12 +287,70 @@ Never infer ownership from URL or retry an uncertain close.
 | Private Trips result v1 | Core writes a bounded projection for Admin, binding job, mailbox, thread and queue generation to verified account, scope, structured observations, completion and cleanup. Retain until consumed or reconciled. |
 | Gmail Trips queue, schema 16 | Admin Work Inboxes alone migrates schema 15 booleans to generation-bound trigger, job and reconciliation state. Re-resolve legacy triggers through authorized evidence before submission. |
 
+#### Standalone record schemas
+
+Each record is one UTF-8 JSON object in the Host-only `browser-tab-state`
+volume (callbacks and Trips results in their owner's store), written by
+staging a temporary file, syncing, renaming over the record and syncing the
+directory. Timestamps are UTC ISO-8601 strings. Every field is required unless
+a default is given. Readers ignore unknown fields only within an accepted
+version.
+
+`worker-windows.json` v1: `schema_version` (integer `1`) and `windows` (array,
+default `[]`) of receipts:
+
+| Field | Type | Default |
+| --- | --- | --- |
+| `job_id` | string | none |
+| `occurrence` | string, exact ledger `scheduled_for` | none |
+| `attempt` | integer ≥ 1 | none |
+| `container` | string | none |
+| `memory_reservation_mb` | integer > 0 | none |
+| `chrome_instance`, `window_id` | string, integer | none |
+| `targets`, `leases` | arrays of target IDs | `[]` |
+| `phase` | `reserved`, `running`, `paused`, `closing`, `closed` or `quarantined` | `reserved` |
+
+`standing.json` v2: `schema_version` (integer `2`), `chrome_instance` (string),
+`standing_window_id` (integer), `bindings` (array of `{source: string,
+target_id: string, leased_by: job ID or null}`, default `[]`) and `uncertain`
+(array of source strings, default `[]`). Accepted v1 holds `bindings` and
+`uncertain` only. Migration keeps both and fills the Chrome instance and window
+from live inventory, or quarantines the file when live identity is ambiguous.
+
+Task receipt v1, one per job: `schema_version` (integer `1`), `job_id`
+(string), `targets` (array of target IDs), `holds` (array of strings, default
+`[]`) and `closing` (`{since: timestamp}` or null, default null). Source claims
+v2 keep the format in Claim state above.
+
+Owner callback payload v1: `schema_version` (integer `1`), `callback_id`
+(string), `job_id`, `occurrence`, `attempt`, `target` and `action` (strings
+matching the card exactly), `expires_at` (timestamp) and `state` (`pending`,
+`resolved` or `expired`, default `pending`).
+
+Private Trips result v1: `schema_version` (integer `1`), `job_id`, `mailbox`
+and `thread` (strings), `queue_generation` (integer), `account` and `scope`
+(verified strings), `observations` (bounded array of structured objects),
+`completion` and `cleanup` (strings from the workflow's declared outcomes) and
+`consumed_at` (timestamp or null, default null).
+
+| Record | Writer | Readers |
+| --- | --- | --- |
+| `worker-windows.json`, `standing.json`, task receipts | Core browser manager alone | Core admission, cleanup and sweeper |
+| Source claims | Core alone | Core claim path |
+| Callback payload | Core callback store alone | Native owner handler, Core watchdog |
+| Private Trips result | Core alone | Admin Work Inboxes alone |
+
+Readers never write. A reader refuses a record whose version it does not
+accept, the owner migrates accepted older versions on read, and v1 is the first
+version of every record above except `standing.json`, which also accepts v1.
+
 Version standalone records with `schema_version` and runtime tables by applied
 migration. Only the owner migrates. Install compatible readers first and
 verify deployed producer and consumer revisions before activation. On restart
 reconcile durable reservations against live inventory. The stateful-artifacts gate-store exception covers
 window ownership and lease records in `worker-windows.json`, standing bindings
-in `standing.json`, task receipts and source claims. Readers encountering an
+in `standing.json`, task receipts, source claims, owner callback payloads
+and private Trips results. Readers encountering an
 unsupported version refuse the gated operation and identify the record kind,
 version and required reader update or owner migration. On read, the owner
 migrates and rewrites every accepted older version. Rollback disables new dispatch and retains

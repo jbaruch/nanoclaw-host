@@ -102,25 +102,49 @@ answers() {
   esac
 }
 
+# Whether lsof's stderr is warnings only: "lsof: WARNING: ..." lines and their indented continuations.
+# lsof warns about a file system it can't stat, such as a stale Time Machine share, on every run, even when
+# it is asked about TCP ports only, and still exits 0 for a match and 1 for none.
+lsof_warned_only() {
+  local line seen=0
+  while IFS= read -r line; do
+    if [[ "$line" == "lsof: WARNING: "* ]]; then
+      seen=1
+    elif [[ "$seen" -eq 0 || "$line" != [[:space:]]* ]]; then
+      return 1
+    fi
+  done <<< "$1"
+  [[ "$seen" -eq 1 ]]
+}
+
 # Whether something listens on 127.0.0.1:port; HOLDER gets lsof's rows. lsof's no-match is exit 1 with
-# nothing on stderr; any other result stops the script. Call it in the script's own shell.
+# nothing on stderr but its warnings, which are shown once per run; any other result stops the script.
+# Call it in the script's own shell.
 HOLDER=""
+LSOF_WARNING_SHOWN=0
 listener() {
-  local out err rc=0
+  local out err said real rc=0
   err=$(mktemp)
   out=$("$LSOF" -nP -iTCP:"$1" -sTCP:LISTEN 2> "$err") || rc=$?
+  said=$(cat "$err")
+  rm "$err"
+  real="$said"
+  if [[ -n "$said" ]] && lsof_warned_only "$said"; then
+    if [[ "$LSOF_WARNING_SHOWN" -eq 0 ]]; then
+      log "lsof warns about something other than TCP ports, so its answers still count:
+$said"
+      LSOF_WARNING_SHOWN=1
+    fi
+    real=""
+  fi
   if [[ "$rc" -eq 0 ]]; then
-    rm "$err"
     HOLDER=$(awk 'NR > 1' <<< "$out")
     return 0
   fi
-  if [[ "$rc" -eq 1 && ! -s "$err" ]]; then
-    rm "$err"
+  if [[ "$rc" -eq 1 && -z "$real" ]]; then
     return 1
   fi
-  out=$(cat "$err")
-  rm "$err"
-  die "lsof failed on port $1 (exit $rc): $out"
+  die "lsof failed on port $1 (exit $rc): $said"
 }
 
 # FREE gets the free ports among PORTS, after all of them are checked: a port held by something that

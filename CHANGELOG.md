@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.6.91 — 2026-12-20
+## 0.6.92 — 2026-12-20
 
 - feat(browser): contracts for asynchronous browser workers
+
+## 0.6.91 — 2026-12-20
+
+- fix(onecli-web): show lsof's warnings, such as a stale Time Machine share it can't stat, once and go on, instead of stopping close halfway with the Mini's forwards still up
 
 ## 0.6.90 — 2026-12-20
 
