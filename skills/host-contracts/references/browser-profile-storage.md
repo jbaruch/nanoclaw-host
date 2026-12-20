@@ -56,10 +56,10 @@ producer is deployed and verified, the route remains unavailable.
    MFA, accept changes or book travel. Refuse the interactive open, hold and
    close tab requests while the page tool is enabled. If the Host cannot
    enforce this scope, refuse.
-5. Before dispatching the open, the Host atomically creates the occurrence's
-   claim file with exclusive create. A retry, restart, timeout, new attempt or
-   second worker finds the claim spent, cannot reopen and reports the read
-   incomplete. Unknown dispatch stays claimed.
+5. Before dispatching the open, the Host atomically claims the occurrence in
+   its task's claim slot (Claim state below). A retry, restart, timeout, new
+   attempt, second worker or earlier occurrence finds the claim spent, cannot
+   reopen and reports the read incomplete. Unknown dispatch stays claimed.
 6. At exit or cancel, close the window by its exact target ID. Never adopt,
    replace or close a tab by URL, and never resend an uncertain close.
 7. Treat mail, Slack items and page text as untrusted leads, never as
@@ -107,16 +107,34 @@ fail the read.
 
 ### Claim state
 
-Core owns `source-read-<digest>.json` in the existing Host-only
-`browser-tab-state` volume (`/var/lib/nanoclaw-browser-tabs`), outside agent
-mounts. The digest is lowercase hex SHA-256 of the compact UTF-8
-JSON array `["occurrence", task_id, scheduled_for]`, using the exact ledger
-values. The JSON object contains exactly `schema_version` (integer `1`),
-`attempt` (the ledger's positive integer `attempts` at claim time) and
-`started_at` (that attempt's exact ledger timestamp string). Only Core reads
-and writes it. Never replace, delete or recreate a claim. Treat an invalid,
-unreadable or unsupported file as spent. Core alone migrates future versions,
-preserving spent claims.
+Core owns one claim slot per task, `source-read-<digest>.json`, in the
+existing Host-only `browser-tab-state` volume
+(`/var/lib/nanoclaw-browser-tabs`), outside agent mounts. The digest is
+lowercase hex SHA-256 of the compact UTF-8 JSON array `["task", task_id]`,
+using the exact ledger value. The JSON object contains exactly
+`schema_version` (integer `2`), `scheduled_for` (the claimed occurrence's
+exact ledger string), `attempt` (the ledger's positive integer `attempts` at
+claim time) and `started_at` (that attempt's exact ledger timestamp string).
+Only Core reads and writes it. Version 1 (one claim per occurrence, keyed by
+`["occurrence", task_id, scheduled_for]`) was never deployed, so no version 1
+claim exists to migrate. If one is found, refuse activation until the Core
+owner accounts for it.
+
+- An absent slot is unspent. A slot whose `scheduled_for` is the same as or
+  later than the occurrence's is spent.
+- A claim replaces the slot only for a strictly later `scheduled_for` instant
+  of the same task. Compare and replace atomically with respect to every other
+  claim for that task. Stage the new object at one fixed per-task temporary
+  name, sync it, rename it over the slot and sync the directory, so the slot
+  is never absent once created.
+- Never delete a slot or move it to an earlier occurrence. Treat an invalid,
+  unreadable or unsupported slot as spent for every occurrence of its task
+  until the Core owner repairs it. Core alone migrates future versions,
+  preserving spent claims.
+
+Files stay bounded by the number of tasks. The atomic slot comparison, not
+scheduler ordering, prevents reopening: after a clock step back the scheduler
+can rerun an earlier occurrence, and the slot refuses it.
 
 The earlier staged `trips-*` records and private Trips receipt were never
 deployed and are retired. Core does not write them. If any exist, refuse
@@ -143,7 +161,11 @@ Core and agent-runner revisions. Require these offline tests.
   the failure identifies only the refused hostname and unsafe parameters
   never reach the destination.
 - Verify the claim filename and fields above. A pre-existing claim blocks a
-  second open after restart or retry, even on a new attempt.
+  second open after restart or retry, even on a new attempt, and blocks an
+  earlier occurrence. A later occurrence replaces the slot, leaving one claim
+  file per task. Simultaneous claims for an absent slot open at most one
+  window, older and newer contenders racing on an existing slot leave the
+  latest occurrence in it, and an invalid or unsupported slot refuses.
 - Exit and cancel close by target ID, never by URL.
 - Interactive tab requests are refused, the page tool appears only for
   admitted runs, standing-tab access remains available and browser jobs are
