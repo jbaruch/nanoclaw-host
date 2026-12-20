@@ -129,9 +129,9 @@ Only Core reads and writes it.
   until the Core owner repairs it. Core alone migrates future versions,
   preserving spent claims.
 
-The scheduler admits a task's occurrences only in `scheduled_for` order, so
-files stay bounded by the number of tasks. An out-of-order occurrence is
-refused, never reopened.
+Files stay bounded by the number of tasks. The atomic slot comparison, not
+scheduler ordering, prevents reopening: after a clock step back the scheduler
+can rerun an earlier occurrence, and the slot refuses it.
 
 The earlier staged `trips-*` records and private Trips receipt were never
 deployed and are retired. Core does not write them. If any exist, refuse
@@ -160,7 +160,8 @@ Core and agent-runner revisions. Require these offline tests.
 - Verify the claim filename and fields above. A pre-existing claim blocks a
   second open after restart or retry, even on a new attempt, and blocks an
   earlier occurrence. A later occurrence replaces the slot, leaving one claim
-  file per task.
+  file per task. Simultaneous claims for an absent slot open at most one
+  window, and an invalid or unsupported slot refuses.
 - Exit and cancel close by target ID, never by URL.
 - Interactive tab requests are refused, the page tool appears only for
   admitted runs, standing-tab access remains available and browser jobs are
