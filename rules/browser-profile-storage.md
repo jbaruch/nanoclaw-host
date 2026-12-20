@@ -9,4 +9,4 @@ applyTo: "** — when implementing, operating or using authenticated browser per
 
 Read `skills/host-contracts/references/rules/browser-profile-storage.md` before acting. If unavailable, stop.
 
-Only the registered Main group whose folder equals the host-configured `MAIN_GROUP_FOLDER` (default `main`) may control the private browser bridge. The Host alone verifies this identity. Never expose CDP or export profile credentials. Stop the affected action if the full contract cannot be read.
+Only the registered Main group whose folder equals the host-configured `MAIN_GROUP_FOLDER` (default `main`) may control the private browser bridge. The Host alone verifies this identity. At worker cutover Main delegates every browser task. Never expose CDP or export profile credentials. Stop the affected action if the full contract cannot be read.

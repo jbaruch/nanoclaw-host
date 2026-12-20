@@ -355,3 +355,7 @@ This metadata does not prove a live owner request, historical timezone transitio
 1. Publish and install this Host authority and deploy compatible group readers while the writer still emits unchanged version 1. Verify that installed readers accept both 1/1 and 2/2, preserve existing validation and registered JID-to-folder binding (including Admin Heartbeat), and treat version-1 caps as unknown. Upgrade or retire all incompatible readers, including old installed copies and live sessions. Publishing or building alone does not complete this step.
 2. Only after verifying reader compatibility, enable the Host version-2 writer. Use the same fixed protected path and existing atomic publication. Only the Host may replace the admitted version-1 snapshot, preserving admitted scratch entries without granting them authority. Verify parity, optional cap behavior and unchanged visibility in the actual deployed cohort.
 3. Keep readers dual-compatible through cutover and rollback. Account for a retained version-2 file before returning to a version-1-only writer, which refuses that preimage. Do not retag retained bytes or ask a consumer to rewrite the projection. Until the reader-first gate is met, leave version-1 output unchanged and do not emit caps.
+
+## Browser jobs
+
+Use only the attempt-bound signed operations and private result projection in the browser contract. Grant no additional writable Host-state mount or snapshot authority. See [Asynchronous browser workers](browser-profile-storage.md#asynchronous-browser-workers).
