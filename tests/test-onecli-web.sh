@@ -69,6 +69,10 @@ EOF
 
 cat > "$BIN/lsof" <<'EOF'
 #!/usr/bin/env bash
+if [[ -n "${LSOF_WARN:-}" ]]; then
+  printf '%s\n' "lsof: WARNING: can't stat() smbfs file system /Volumes/.timemachine/nas/time-machine" \
+    "      Output information may be incomplete." '      assuming "dev=36000719" from mount table' >&2
+fi
 if [[ -n "${LSOF_BROKEN:-}" ]]; then echo "lsof: can't read kernel memory" >&2; exit 1; fi
 port="$(printf '%s\n' "$@" | sed -n 's/^-iTCP://p')"
 if [[ -e "$STATE/forward-$port" ]]; then
@@ -261,6 +265,29 @@ run LSOF_BROKEN=1 -- close
 check "close exits 1" "$RC" 1
 check "and claims nothing on stdout" "$OUT" ""
 check "the forward is still there" "$(forwards)" "forward-10254 "
+
+echo "lsof's warnings about a file system it can't stat are shown once and don't stop the run"
+reset
+as_mini
+run LSOF_WARN=1 -- open
+check "open exits 0" "$RC" 0
+check "and forwards both ports" "$OUT" '{"url": "http://localhost:10254/", "where": "mini", "ports": [10254, 10256], "created": [10254, 10256]}'
+contains "the warning is shown" "$ERR" "lsof warns about something other than TCP ports, so its answers still count:
+lsof: WARNING: can't stat() smbfs file system /Volumes/.timemachine/nas/time-machine"
+check "once" "$(grep -c 'lsof warns about' <<< "$ERR")" 1
+run LSOF_WARN=1 -- close
+check "close exits 0" "$RC" 0
+check "and removes both forwards" "$OUT" '{"removed": [10254, 10256], "left": [], "where": "mini"}'
+check "nothing is left" "$(forwards)" ""
+
+echo "a warning next to an lsof failure is still a failure"
+reset
+as_mini
+run LSOF_WARN=1 LSOF_BROKEN=1 -- open
+check "open exits 1" "$RC" 1
+contains "with all of lsof's words" "$ERR" "lsof failed on port 10254 (exit 1): lsof: WARNING: can't stat()"
+contains "the error included" "$ERR" "lsof: can't read kernel memory"
+check "no forward was made" "$(forwards)" ""
 
 echo "close on the Mini removes the Lima master's forwards and leaves another listener alone"
 reset
