@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.85 — 2026-12-20
+
+- fix(host-contracts): bound scheduled source-read claims per task
+
 ## 0.6.84 — 2026-12-20
 
 - docs(host-contracts): let scheduled Main read notification sources through the Host page tool with origin and resource checks before each request, including redirects
