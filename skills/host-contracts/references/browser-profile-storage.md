@@ -247,7 +247,9 @@ On the worker route only the Host helper reaches the private fixed endpoint. On 
 operation verify a signed, operation-specific, single-use request against the
 live job, occurrence, attempt, actual container and exact owned or leased target.
 Deny raw CDP. Tile one new window per worker alongside the single Host-owned
-standing window without overlap. Verify geometry and record the initial target
+standing window without overlap. The standing window holds only the Host
+standing list: sources a schedule reads more often than hourly. Every other
+source opens and closes per task. Verify geometry and record the initial target
 before granting use. Cap task tabs at one per window, including popups, unless
 a reviewed workflow requires a higher enforced bound. Select targets without
 activating windows. Atomically lease all required standing targets exclusively
