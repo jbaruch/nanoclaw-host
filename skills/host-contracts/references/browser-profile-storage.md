@@ -282,22 +282,23 @@ Never infer ownership from URL or retry an uncertain close.
 | Scheduled tasks and occurrences, existing Core scheduler migrations | Preserve task incarnation, occurrence and attempt semantics. Core scheduler associates the admitted job and container with that attempt. |
 | Browser jobs v2, successor migration to Core migration 42 | Core scheduler preserves idempotency and delivery receipts and binds workflow, bounded inputs, origin, phase, deadline, destination and cleanup outcome. |
 | Host-only `worker-windows.json` v1 and `standing.json` v2 | Core browser manager serializes atomic writes in `browser-tab-state`. Window receipts bind job, occurrence, attempt, container, memory reservation, Chrome instance, window, exact targets, leases and cleanup phase. Standing v2 preserves v1 bindings and uncertain sources and adds Chrome instance and standing window identity. |
-| Task receipts v1 and source claims v2 | Core retains exact targets, holds, closing markers and spent claims as cleanup and reopen vetoes. |
-| Owner callback payload v1 | Core callback store persists the card bindings above and single-use resolution for the native owner handler. |
+| Task receipts and markers v1, source claims v2 | Core retains exact targets, holds, closing markers and spent claims as cleanup and reopen vetoes. |
+| New browser-pause payload v1 | Core stores worker bindings in the native callback row, which controls single-use resolution. |
 | Private Trips result v1 | Core writes a bounded projection for Admin, binding job, mailbox, thread and queue generation to verified account, scope, structured observations, completion and cleanup. Retain until consumed or reconciled. |
 | Gmail Trips queue, schema 16 | Admin Work Inboxes alone migrates schema 15 booleans to generation-bound trigger, job and reconciliation state. Re-resolve legacy triggers through authorized evidence before submission. |
 
-#### Standalone record schemas
+#### Record schemas
 
-Each record is one UTF-8 JSON object in the Host-only `browser-tab-state`
-volume (callbacks and Trips results in their owner's store), written by
-staging a temporary file, syncing, renaming over the record and syncing the
-directory. Timestamps are UTC ISO-8601 strings. Every field is required unless
-a default is given. Readers ignore unknown fields only within an accepted
-version.
+Each record is a UTF-8 JSON object. Fields are required unless optional or
+defaulted. Timestamps are UTC ISO-8601 strings. Readers ignore unknown fields
+only within an accepted version. Callbacks and Trips results stay in their
+owners' stores. For files in the Host-only `browser-tab-state` volume
+(`/var/lib/nanoclaw-browser-tabs`), stage and sync, publish by rename
+(exclusive hard link for task receipts and markers), then sync the directory.
 
-`worker-windows.json` v1: `schema_version` (integer `1`) and `windows` (array,
-default `[]`) of receipts:
+The new `/var/lib/nanoclaw-browser-tabs/worker-windows.json` v1 contains
+`schema_version` (integer `1`) and `windows` (array, default `[]`) with one
+window receipt per admitted job. Never migrate task receipts or markers into it.
 
 | Field | Type | Default |
 | --- | --- | --- |
@@ -310,22 +311,37 @@ default `[]`) of receipts:
 | `targets`, `leases` | arrays of target IDs | `[]` |
 | `phase` | `reserved`, `running`, `paused`, `closing`, `closed` or `quarantined` | `reserved` |
 
-`standing.json` v2: `schema_version` (integer `2`), `chrome_instance` (string),
-`standing_window_id` (integer), `bindings` (array of `{source: string,
-target_id: string, leased_by: job ID or null}`, default `[]`) and `uncertain`
-(array of source strings, default `[]`). Accepted v1 holds `bindings` and
-`uncertain` only. Migration keeps both and fills the Chrome instance and window
-from live inventory, or quarantines the file when live identity is ambiguous.
+`/var/lib/nanoclaw-browser-tabs/standing.json` v1 requires all three fields
+`{schema_version: 1, bindings: Record<source, targetId>, uncertain: string[]}`.
+Sources are configured names. Target IDs are unique strings matching
+`^[A-Za-z0-9_-]{1,128}$`. Uncertain sources are unique.
 
-Task receipt v1, one per job: `schema_version` (integer `1`), `job_id`
-(string), `targets` (array of target IDs), `holds` (array of strings, default
-`[]`) and `closing` (`{since: timestamp}` or null, default null). Source claims
-v2 keep the format in Claim state above.
+To migrate to v2, Core writes `schema_version: 2` and takes `chrome_instance`
+(string) and `standing_window_id` (integer) from live inventory. Quarantine
+the file if identity is ambiguous. Convert each v1 map entry to
+`{source, target_id: targetId, leased_by: null}` in the `bindings` array.
+`leased_by` holds a job ID string or null. Copy `uncertain` intact. A source
+in both collections retains its binding and stays uncertain, blocking reuse,
+lease and recreation until reconciled. Both v2 arrays default to `[]`.
 
-Owner callback payload v1: `schema_version` (integer `1`), `callback_id`
-(string), `job_id`, `occurrence`, `attempt`, `target` and `action` (strings
-matching the card exactly), `expires_at` (timestamp) and `state` (`pending`,
-`resolved` or `expired`, default `pending`).
+Source claims v2 follow Claim state above. Core's per-target v1 files remain
+unchanged. The run and target IDs must match their filename components.
+
+- `tab-<runId>-<targetId>.json` holds `{schema_version: 1, runId, targetId, turnId?}`.
+  `runId` is 64 lowercase hex digits and `targetId` uses the format above.
+  Without the optional lowercase UUID string `turnId`, a receipt still
+  supports orphan cleanup but cannot prove active turn ownership.
+- Separate `hold-<targetId>` and `closing-<targetId>` markers hold
+  `{schema_version: 1, kind, targetId}` with `kind` equal to `hold` or `closing`
+  respectively. Preserve both cleanup vetoes.
+
+The new browser-pause payload v1 is action-specific JSON in the existing
+`telegram_callbacks.payload_json` (Core migration 25). It contains
+`schema_version: 1`, `job_id`, `occurrence`, `attempt` (as in the window receipt)
+and `target` (exact target ID string). The native row owns `callback_id`,
+`action`, `expires_at` and `status` and remains the sole single-use authority.
+Core's `claimMessageCallback` atomically moves the matching `pending` callback
+to `running` and marks pending alternatives in the same card row `superseded`.
 
 Private Trips result v1: `schema_version` (integer `1`), `job_id`, `mailbox`
 and `thread` (strings), `queue_generation` (integer), `account` and `scope`
@@ -335,21 +351,20 @@ and `thread` (strings), `queue_generation` (integer), `account` and `scope`
 
 | Record | Writer | Readers |
 | --- | --- | --- |
-| `worker-windows.json`, `standing.json`, task receipts | Core browser manager alone | Core admission, cleanup and sweeper |
+| `worker-windows.json`, `standing.json`, task receipts and markers | Core browser manager alone | Core admission, cleanup and sweeper |
 | Source claims | Core alone | Core claim path |
-| Callback payload | Core callback store alone | Native owner handler, Core watchdog |
+| Browser-pause payload | Core callback store alone | Native owner handler, Core watchdog |
 | Private Trips result | Core alone | Admin Work Inboxes alone |
 
-Readers never write. A reader refuses a record whose version it does not
-accept, the owner migrates accepted older versions on read, and v1 is the first
-version of every record above except `standing.json`, which also accepts v1.
+Readers never write. Accept only the versions listed here, including standing
+v1 for migration to v2.
 
 Version standalone records with `schema_version` and runtime tables by applied
 migration. Only the owner migrates. Install compatible readers first and
 verify deployed producer and consumer revisions before activation. On restart
 reconcile durable reservations against live inventory. The stateful-artifacts gate-store exception covers
 window ownership and lease records in `worker-windows.json`, standing bindings
-in `standing.json`, task receipts, source claims, owner callback payloads
+in `standing.json`, task receipts and markers, source claims, browser-pause payloads
 and private Trips results. Readers encountering an
 unsupported version refuse the gated operation and identify the record kind,
 version and required reader update or owner migration. On read, the owner
