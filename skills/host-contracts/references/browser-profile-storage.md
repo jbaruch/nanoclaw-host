@@ -15,7 +15,7 @@
 
 ## Access and retention
 
-- Only the literal main-tier agent may control browser sessions through the private CDP bridge.
+- Only the registered Main group whose folder equals the host-configured `MAIN_GROUP_FOLDER` (default `main`) may control browser sessions through the private CDP bridge. The Host alone verifies this identity.
 - Private operator viewing uses the existing approved device/identity path.
 - Never expose CDP or enable Funnel.
 - Browser autofill may reuse saved website credentials for an approved account and matching origin.
@@ -27,14 +27,13 @@
 
 ## Scheduled Main source read
 
-Narrow exception for scheduled cadence occurrences of registered literal Main
+Narrow exception for scheduled cadence occurrences of registered Main
 reading approved read-only resources. Work Inboxes, Email surface and Trips
 use it to open the item a mail or Slack notification points to instead of
 relying on its preview. It adds no API or OAuth access. Until the
 producer is deployed and verified, the route remains unavailable.
 
-1. Only the NanoClaw Host admits a run. It requires registered literal Main
-   (`main` folder), a scheduled task from the cadence registry, and a run
+1. Only the NanoClaw Host admits a run. It requires the registered Main group whose folder equals the host-configured `MAIN_GROUP_FOLDER` (default `main`), a scheduled task from the cadence registry, and a run
    outside any precheck phase. The occurrence row must be `running` with the
    admitted `started_at` and attempt. Recheck that binding from the Host ledger
    on every operation. Refuse other groups and folders, `once` and ad-hoc

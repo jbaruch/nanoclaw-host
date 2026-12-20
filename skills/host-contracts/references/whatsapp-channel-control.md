@@ -8,7 +8,7 @@
 
 ## Owner Control
 
-- Authorize from the verified literal main IPC directory and current registered owner-only Telegram surface.
+- Authorize from the IPC directory verified by the Host as belonging to the registered Main group whose folder equals the host-configured `MAIN_GROUP_FOLDER` (default `main`) and current registered owner-only Telegram surface.
 - Keep pairing codes out of agent tool results, history and ordinary logs.
 - Deliver a fresh code with its remaining validity and phone steps through sensitive owner-only delivery.
 - Retire displayed codes on rotation, expiry or connection; retain phone approval with the owner.
