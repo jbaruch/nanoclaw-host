@@ -17,7 +17,7 @@ Run, from this skill's directory, on the machine whose browser the owner uses
 (the laptop, or the Mini itself):
 
 ```bash
-scripts/onecli-web.sh open
+bash scripts/onecli-web.sh open
 ```
 
 The script's header holds its contract and overrides. It checks both ports
@@ -57,7 +57,7 @@ Proceed immediately to Step 4, whatever Step 3 found.
 Run, on the same machine as Step 1:
 
 ```bash
-scripts/onecli-web.sh close
+bash scripts/onecli-web.sh close
 ```
 
 It removes only this skill's forwards, here and on the Mini. Then report
