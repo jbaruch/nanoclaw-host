@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.84 — 2026-12-20
+
+- docs(host-contracts): let scheduled Main cadence runs read allowlisted notification sources through the Host page tool, replacing the fixed-entry Trips route
+
 ## 0.6.83 — 2026-12-16
 
 - docs(host-contracts): add host-side `/inflight` as a named `task_occurrences` reader

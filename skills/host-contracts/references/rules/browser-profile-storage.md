@@ -14,6 +14,7 @@ applyTo: "** — when implementing, operating or using authenticated browser per
 ## Boundary
 
 - Only literal main may control the private browser bridge. Keep the plain private profile folder out of agent mounts, logs, every Git repository and all backups, including Time Machine. Never expose CDP, export credentials or clear authentication on routine deployment. Hand MFA to the operator.
+- Scheduled cadence occurrences of literal Main may read rendered text from allowlisted HTTPS sources only through the Host-owned page tool, under the reference's Scheduled Main source read exception. No clicks, forms, scripts or sign-in.
 - Keep the native agent validator and main-only access checks on every consumer PR. Keep the Chromium smoke test until the reviewed Mini cutover.
 - At cutover the consumer must validate the unmodified shipped config with `nginx -t` in the Compose-pinned nginx image. Prefer starting it unchanged. The binding reference permits only one strictly checked upstream change to synthetic loopback in a disposable test copy. In either case require real unprivileged, read-only startup in the same image and isolated HTTP discovery rewrite and WebSocket upgrade and echo checks.
 
