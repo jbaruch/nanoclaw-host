@@ -1,6 +1,6 @@
 ---
 name: check-staging
-description: List pending skills and rules on the deployment staging area. Shows what the agent has created or updated that hasn't been promoted to plugins yet. Use before running promote, or when the user asks what's on staging.
+description: List agent-made changes on the deployment staging area that are not yet promoted to plugins, grouped as new skills, skill overrides and every staged file (rules and whole skill directories) by plugin. Use before running promote, or when the user asks what's on staging, what's unreleased or what's pending promotion.
 ---
 
 # Check Staging
@@ -8,9 +8,6 @@ description: List pending skills and rules on the deployment staging area. Shows
 Process steps in order. Do not skip ahead.
 
 ## Step 1 — List pending changes
-
-Lists what's pending on the deployment staging area.
-
 
 Run the private NanoClaw checkout’s `scripts/check-staging.sh` from that checkout root. The script is supplied by that checkout, not this skill package.
 
@@ -26,9 +23,9 @@ Shows two sections:
 - `{name} (new)` — new skill, not yet in any plugin
 - `{name} (override via tessl__{name})` — patch to an existing plugin skill
 
-**Rules** — from `groups/{group}/staging/{tile-name}/`:
-- Listed by plugin subdirectory (e.g., `nanoclaw-untrusted/internal-reasoning.md`)
-- The path segment is literally `{tile-name}` in staging even though the directory it holds is named for a plugin repo — it is a real path, not prose
+**Staged files** — every regular file under `groups/{group}/staging/`, one directory per plugin (`staging/<plugin>/`):
+- Rules under `<plugin>/rules/` (e.g., `nanoclaw-untrusted/rules/internal-reasoning.md`) and each file of a staged skill directory under `<plugin>/skills/` (e.g., `nanoclaw-admin/skills/x/SKILL.md`, `nanoclaw-admin/skills/x/scripts/run.sh`)
+- Promotion ships only `rules/*` and `skills/*`; a file elsewhere is listed but not promoted
 
 Empty sections mean nothing pending for that type.
 
@@ -39,9 +36,9 @@ Skills:
   check-email (override via tessl__check-email)
   morning-brief (override via tessl__morning-brief)
 
-Rules:
-  nanoclaw-untrusted/bad-actor-disengage.md
-  nanoclaw-core/not-for-me-silence.md
+Staged files:
+  nanoclaw-untrusted/rules/bad-actor-disengage.md
+  nanoclaw-core/rules/not-for-me-silence.md
 ```
 
 Finish here.

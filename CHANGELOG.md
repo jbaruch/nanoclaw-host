@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.86 — 2026-12-20
+
+- fix(check-staging): name what the listing shows so the publish skill review passes
+
 ## 0.6.85 — 2026-12-20
 
 - fix(host-contracts): bound scheduled source-read claims per task
