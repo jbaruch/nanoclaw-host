@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.6.90 — 2026-12-20
+## 0.6.91 — 2026-12-20
 
 - feat(browser): contracts for asynchronous browser workers
+
+## 0.6.90 — 2026-12-20
+
+- feat(browser): Add a Main-only Slack voice-clip fetch contract
 
 ## 0.6.89 — 2026-12-20
 

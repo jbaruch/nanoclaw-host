@@ -41,10 +41,12 @@ producer is deployed and verified, the route remains unavailable.
    their own admission. A prompt, caller-supplied ID, receipt or browser
    availability is not authority.
 2. Scheduled Main is fully trusted and owner-only. Until standing-reader
-   cutover it retains private CDP access to standing tabs. Port Work Inboxes uses it to read pinned Gmail and Slack tabs.
+   cutover it retains private CDP access to standing tabs. Port Work Inboxes
+   uses it to read pinned Gmail and Slack tabs.
    Open any link taken from mail or a Slack item only through the Host's
-   signed `browser_job_page` tool. Never follow it via CDP, a standing tab
-   or another route, even if the tool refuses or is unavailable. The Host
+   signed `browser_job_page` tool, except a voice clip under Main Slack
+   voice-clip fetch. Never follow it via CDP, a standing tab or any other
+   route, even if the applicable tool refuses or is unavailable. The Host
    does not bind a URL to a specific notification; its boundary is the
    admission in item 1 plus the Source navigation checks below, which
    accept only read-only resources on the approved origins.
@@ -175,15 +177,58 @@ and outcomes without credentials or page contents. Do not force a run or widen
 access to obtain evidence. Missing or failed verification leaves the route
 unavailable.
 
+## Main Slack voice-clip fetch
+
+Narrow exception for fetching Slack voice-clip bytes through configured Main's
+private browser session. Keep the route unavailable until the producer is
+deployed and verified.
+
+1. Admit only the registered Main group whose folder equals the
+   host-configured `MAIN_GROUP_FOLDER`. For a scheduled cadence occurrence,
+   apply Scheduled Main source read item 1, including its per-operation
+   ledger recheck. For an owner turn, require a run the Host started from an
+   owner message in that Main group. Never admit a task as an owner turn or
+   take owner identity from a prompt or caller flag.
+2. Accept only URLs. Pin the work Slack team ID in Host config as
+   `SLACK_CLIP_TEAM_ID` and refuse if unset. Before sending the initial
+   request or any redirect hop, require the exact origin
+   `https://files.slack.com` and a path of the form
+   `/files-pri/<TEAM>-<FILE>/…` or `/files-tmb/<TEAM>-<FILE>-<hash>/…` whose
+   `<TEAM>` matches the configured ID.
+3. Use GET only. Limit clip fetches to 10 per run, counted in Host
+   memory for that run. Before reading the final response body, require a
+   `Content-Type` of `audio/*` or `video/mp4` and reject a declared length
+   over 10 MB. Stop reading at 10 MB and refuse an oversized body.
+4. Write the bytes to a per-run path mounted only into the admitted run's
+   container, outside group folders and backups. Delete it when the run
+   exits or is cancelled and at Host start.
+5. Keep `browser_job_page` closed to this origin. Never expose CDP through
+   this route, use Slack API or OAuth access, navigate a standing tab, or
+   return cookies, headers or URLs. For URL or response refusals, disclose
+   at most the hostname.
+
+Every other fetch stays outside this exception.
+
+### Voice-clip producer verification
+
+Before enabling the route, verify successful fetches and record Slack's
+observed `Content-Type` for `files-tmb/…/audio_message_audio.mp4`. Verify
+refusal of ineligible runs, file IDs, non-GET requests, unset or mismatched
+team IDs, disallowed origins or paths on any hop, unsupported types,
+oversized declared or streamed bodies, and an 11th fetch within one run;
+verify a fresh allowance in the next admitted run or attempt.
+Verify scratch isolation and cleanup on exit, cancel and Host start.
+
 ## Asynchronous browser workers
 
 New routes are unavailable until the producer is deployed and verified. At
 cutover every browser task leaves interactive Main, including local browsing,
 standing reads and sign-in. Remove interactive relay attachment, task-tab
-rights and local fallback. Migrate scheduled standing readers before retiring
-their direct access. Run browser cadences through worker admission after their
-existing precheck, retaining the source occurrence and every notification-read
-restriction above. No generic scheduled browser grant.
+rights and local fallback. The Host handles voice-clip byte fetches under Main
+Slack voice-clip fetch, with its own admission. Migrate scheduled standing readers
+before retiring their direct access. Run browser cadences through worker
+admission after their existing precheck, retaining the source occurrence and
+every notification-read restriction above. No generic scheduled browser grant.
 
 ### Admission and ownership
 
