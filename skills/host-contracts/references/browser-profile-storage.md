@@ -30,7 +30,8 @@
 Narrow exception for scheduled cadence occurrences of registered Main
 reading approved read-only resources. Work Inboxes, Email surface and Trips
 use it to open the item a mail or Slack notification points to instead of
-relying on its preview. It adds no API or OAuth access. Until the
+relying on its preview. It adds no OAuth access and no API access beyond
+Work Inboxes Slack read below. Until the
 producer is deployed and verified, the route remains unavailable.
 
 1. Only the NanoClaw Host admits a run. It requires the registered Main group whose folder equals the host-configured `MAIN_GROUP_FOLDER` (default `main`), a scheduled task from the cadence registry, and a run
@@ -42,7 +43,8 @@ producer is deployed and verified, the route remains unavailable.
    availability is not authority.
 2. Scheduled Main is fully trusted and owner-only. Until standing-reader
    cutover it retains private CDP access to standing tabs. Port Work Inboxes
-   uses it to read pinned Gmail and Slack tabs.
+   uses it to read pinned Gmail and Slack tabs, and in Slack runs only the
+   program allowed by Work Inboxes Slack read below.
    Open any link taken from mail or a Slack item only through the Host's
    signed `browser_job_page` tool, except a voice clip under Main Slack
    voice-clip fetch. Never follow it via CDP, a standing tab or any other
@@ -53,8 +55,9 @@ producer is deployed and verified, the route remains unavailable.
 3. The Host opens one source window per occurrence and reuses it between
    items. Apply the Source navigation checks below on every read. Return only
    rendered text, at most 8,192 characters per read and 20 reads per occurrence.
-4. Never click, fill forms, run site scripts, call site APIs, sign in, handle
-   MFA, accept changes or book travel. Refuse the interactive open, hold and
+4. Never click, fill forms, sign in, handle MFA, accept changes or book
+   travel. Never run site scripts or call site APIs, except under Work
+   Inboxes Slack read below. Refuse the interactive open, hold and
    close tab requests while the page tool is enabled. If the Host cannot
    enforce this scope, refuse.
 5. Before dispatching the open, the Host atomically claims the occurrence in
@@ -72,6 +75,27 @@ producer is deployed and verified, the route remains unavailable.
    outcome. A consumer may hold unread sources for a later occurrence.
 
 Every other scheduled or unscheduled run stays outside this exception.
+
+### Work Inboxes Slack read
+
+Narrow exception for the reviewed Work Inboxes Slack read program.
+
+1. Only a scheduled Port Work Inboxes occurrence admitted under item 1 may
+   use it, in its bound standing Port or Port Community Slack tab over its
+   existing private CDP access.
+2. It may run exactly the reviewed Admin program
+   `skills/port-work-inboxes/references/slack-read.js` through
+   `agent-browser eval`.
+3. That program may call only the read-only, same-origin Slack Web API
+   methods `activity.feed`, `conversations.history`,
+   `conversations.replies`, `conversations.info` and `users.info`, with the
+   page's session in the page only. It writes nothing, marks nothing read,
+   and never returns or logs the session token or cookies.
+4. It grants no new origin, no OAuth or app access and no credential export.
+5. Report a failed or incomplete read as source not examined, never as
+   empty.
+
+Every other site script, site API call, origin and tab stays refused.
 
 ### Source navigation
 
