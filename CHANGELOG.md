@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.94 — 2026-12-21
+
+- feat(host-contracts): allow the reviewed Work Inboxes Slack read program
+
 ## 0.6.93 — 2026-12-20
 
 - docs(usage-log): name the backup subscription record
