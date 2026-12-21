@@ -235,6 +235,7 @@ artifacts:
       activation:
         mode: paths
         paths:
+          - src/credential-proxy.ts
           - src/usage-log.ts
           - src/usage-retention.ts
           - src/subscription-limits.ts
