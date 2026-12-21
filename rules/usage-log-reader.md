@@ -1,6 +1,6 @@
 ---
 alwaysApply: false
-applyTo: "src/usage-log.ts, src/usage-retention.ts, src/subscription-limits.ts, docs/usage-log-schema.md, skills/daily-spend-rollup/** — when writing, expiring or reading the runtime usage log"
+applyTo: "src/credential-proxy.ts, src/usage-log.ts, src/usage-retention.ts, src/subscription-limits.ts, docs/usage-log-schema.md, skills/daily-spend-rollup/** — when writing, expiring or reading the runtime usage log"
 ---
 
 # Usage Log Reader

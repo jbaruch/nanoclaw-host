@@ -1,6 +1,6 @@
 schemaVersion: 1
 name: jbaruch/nanoclaw-host
-version: 0.6.92
+version: 0.6.93
 description: Host rules and skills for NanoClaw deployment, image package inventories, private browser access, plugin promotion, staging and upstream updates.
 source:
   repository: https://github.com/jbaruch/nanoclaw-host
@@ -235,6 +235,7 @@ artifacts:
       activation:
         mode: paths
         paths:
+          - src/credential-proxy.ts
           - src/usage-log.ts
           - src/usage-retention.ts
           - src/subscription-limits.ts
