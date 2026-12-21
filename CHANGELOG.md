@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.95 — 2026-12-21
+
+- fix(host-contracts): final outcomes for unreadable Slack activity rows
+
 ## 0.6.94 — 2026-12-21
 
 - feat(host-contracts): allow the reviewed Work Inboxes Slack read program
