@@ -92,8 +92,16 @@ Narrow exception for the reviewed Work Inboxes Slack read program.
    page's session in the page only. It writes nothing, marks nothing read,
    and never returns or logs the session token or cookies.
 4. It grants no new origin, no OAuth or app access and no credential export.
-5. Report a failed or incomplete read as source not examined, never as
-   empty.
+5. A Slack list or code-review activity of type `list_record_assigned`,
+   `list_approval_request`, `list_approval_reviewed`,
+   `list_todo_notification` or `code_review_requested`, whose content
+   none of the five methods named in item 3 can return, is a complete read
+   when the owner receives a card that names the activity type and where
+   it is and links it in Slack. The owner opens it himself. A row whose
+   expected message was deleted, or whose messages are all older than
+   the cursor boundary, is complete with no card and a logged reason.
+   Report every other failed or incomplete read as source not examined,
+   never as empty.
 
 Every other site script, site API call, origin and tab stays refused.
 
