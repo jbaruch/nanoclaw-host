@@ -92,14 +92,11 @@ Narrow exception for the reviewed Work Inboxes Slack read program.
    page's session in the page only. It writes nothing, marks nothing read,
    and never returns or logs the session token or cookies.
 4. It grants no new origin, no OAuth or app access and no credential export.
-5. An activity row whose content none of the methods named in item 3 can
-   return is a complete read
-   when the owner receives a card that names the activity type and where
-   it is and links it in Slack. The owner opens it himself. A row whose
-   expected message was deleted, or whose messages are all older than
-   the cursor boundary, is complete with no card and a logged reason.
-   Report every other failed or incomplete read as source not examined,
-   never as empty.
+5. The program classifies each row and returns one outcome per row.
+   `card`: the owner receives a card that links the row in Slack, which
+   completes it. `no-card`: complete without a card, with its reason in
+   the run record. A failed or incomplete read is reported as source not
+   examined, never as empty.
 
 Every other site script, site API call, origin and tab stays refused.
 
