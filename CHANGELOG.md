@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.93 — 2026-12-20
+
+- docs(usage-log): name the backup subscription record
+
 ## 0.6.92 — 2026-12-20
 
 - feat(browser): contracts for asynchronous browser workers
