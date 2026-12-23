@@ -26,3 +26,4 @@ applyTo: "** — when handling any browser task, including delegation, worker ad
 - Apply the Rack Mini Operator Handoff section of the binding reference when the owner uses native macOS Screen Sharing on the rack Mini.
 - Require its current-state acceptance before directing an operator to that path.
 - Every other deployment uses its existing approved device and identity path.
+- Narrow exception for the Fifty macOS CI lane. One-use `mini-ci-macos` runners for the private `jbaruch/fifty-tabs-of-fares` repository's own branches may run under the existing macOS account. Read the reference's Fifty macOS CI Lane section before relying on it. Its workflow steps must never touch the profile, CDP or credentials.
