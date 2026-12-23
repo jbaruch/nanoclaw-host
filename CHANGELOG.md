@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.97 — 2026-12-23
+
+- docs(host-contracts): resolve reference paths so the skill review passes (0.6.96 reached ACR but not the Tessl registry: its skill review scored 80%)
+
 ## 0.6.96 — 2026-12-23
 
 - feat(persona): verify current bytes only for target files

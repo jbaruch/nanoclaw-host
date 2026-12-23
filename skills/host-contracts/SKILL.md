@@ -17,11 +17,13 @@ Process steps in order. Do not skip ahead.
 ## Step 1 — Read the Applicable Contract
 
 Read the exact reference named by the triggering rule before the affected
-action. References live at `skills/host-contracts/references/<rule-name>.md`
-or `skills/host-contracts/references/rules/<rule-name>.md`. Resolve the indicated
-path within this installed plugin, or this repository when maintaining it.
-A path rewritten by ACR is relative to the consumer project. Missing or
-unreadable content stops the affected action until the plugin is repaired.
+action. The rule cites the full path; use it verbatim and never search the two
+`references/` locations for a matching filename. Both hold files with the same
+name, so a bare `<rule-name>.md` is ambiguous. Resolve that path within this
+installed plugin (ACR, the Agentic Context Registry that installs plugins), or
+within this repository when maintaining it. A path rewritten by ACR is relative
+to the consumer project. Missing or unreadable content stops the affected
+action until the plugin is repaired.
 
 For asynchronous worker admission, ownership, recovery, browser persistence, native agent validation or relay CI, read the full
 [browser profile contract](references/browser-profile-storage.md).
