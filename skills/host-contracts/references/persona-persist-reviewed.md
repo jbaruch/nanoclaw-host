@@ -91,8 +91,8 @@ the original Host receipt. After normal merge and deployment, use a fresh
 Main agent and call `verify_global_persona` with the original
 `pullRequestUrl`, the entire receipt `files` map unchanged, including any
 unchanged basenames present in an older receipt, and `targets` listing the
-covered basenames. The Host proves the whole PR: merged, its changed paths
-equal the receipt files, and its merge tree holds every receipt blob. It
+covered basenames. The Host proves the whole PR: merged, every changed path
+is in the receipt files, and its merge tree holds every receipt blob. It
 checks current default-branch bytes and the live mounted copy only for
 `targets`; omitted `targets` means every receipt file. Record applied
 decisions only for covered, still-pending IDs on `outcome: verified` with
