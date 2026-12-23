@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.96 — 2026-12-23
+
+- feat(persona): verify current bytes only for target files
+
 ## 0.6.95 — 2026-12-21
 
 - fix(host-contracts): final outcomes for unreadable Slack activity rows

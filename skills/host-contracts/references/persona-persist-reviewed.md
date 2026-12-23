@@ -59,11 +59,13 @@ status is a receipt.
 - `awaiting_approval` or `approval_running` leaves all approvals pending.
   Report the state without retrying in the same turn.
 - `pending` must include the canonical Core `pullRequestUrl` and a nonempty
-  `files` map containing only submitted basenames with their original intended
-  blob IDs. Preserve the URL and full returned map unchanged. Associate only
-  the selected IDs targeting those basenames with the PR. Keep omitted IDs
+  `files` map from only submitted basenames to Git blob IDs. Preserve the URL
+  and full returned map unchanged. The receipt covers only basenames whose
+  returned blob equals the original intended blob. Associate only the
+  selected IDs targeting covered basenames with the PR. Keep other IDs
   pending and report them as unverified, even if their base and intended
-  blobs match. Omission is not a no-op and does not authorize replay.
+  blobs match. Omission or a blob mismatch is not a no-op and does not
+  authorize replay.
 - `no_op` has no URL or `files` field and means main already held the exact
   proposed bytes. Use the original handoff for byte verification. If the
   owner explicitly asked to verify a PR, report that no PR was submitted
@@ -87,11 +89,14 @@ status is a receipt.
 For an explicit request to verify a pending PR, match any requested URL to
 the original Host receipt. After normal merge and deployment, use a fresh
 Main agent and call `verify_global_persona` with the original
-`pullRequestUrl` and entire receipt `files` map unchanged, including any
-unchanged basenames present in an older receipt. The Host checks the reviewed
-merge bytes, current default-branch bytes, and the live mounted copy.
-Record applied decisions only for covered, still-pending IDs on
-`outcome: verified` with `verificationKind: reviewed_merge`.
+`pullRequestUrl`, the entire receipt `files` map unchanged, including any
+unchanged basenames present in an older receipt, and `targets` listing the
+covered basenames. The Host proves the whole PR: merged, its changed paths
+equal the receipt files, and its merge tree holds every receipt blob. It
+checks current default-branch bytes and the live mounted copy only for
+`targets`; omitted `targets` means every receipt file. Record applied
+decisions only for covered, still-pending IDs on `outcome: verified` with
+`verificationKind: reviewed_merge`.
 
 For an explicit owner request to verify a known pre-cutover PR with no card
 handle, use the same verification-only path if the trusted original pending
