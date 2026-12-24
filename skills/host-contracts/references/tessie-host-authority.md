@@ -273,7 +273,8 @@ access.
 The private Host airport producer alone reads and writes
 `airport-<sha256([owner,trip])>.json` in the same protected directory. It
 hashes the UTF-8 JSON array of owner JID and outbound numeric trip ID. It
-writes only schema 3 and reads schemas 2 and 3. A schema 2 record has
+writes only schema 3, reads schemas 2 and 3, and migrates schema 2 as
+below. A schema 2 record has
 exactly `schema_version`, `owner`, `trip`, `vin`, `airport`, `label`, `note`,
 `homeKm`, `baseline` and `notices`. A schema 3 record has exactly those
 fields plus `returnLeg`. Require a matching filename and owner,
@@ -287,15 +288,17 @@ control-free label, and a null or control-free note of at most 300 characters.
 - `notices` has exactly three booleans, `parked`, `drain`, and `return`.
   A true slot is consumed, not proof of delivery. Persist and sync the slot
   before sending. Never clear or replay it after an uncertain delivery.
-- `returnLeg` (schema 3, required) has exactly `flightId`, a positive safe
-  integer ID from the validated owner flight index, and `scheduledArrivalMs`,
-  that leg's scheduled arrival as a positive safe integer of UTC epoch
-  milliseconds. It never changes after the record is written.
+- `returnLeg` (schema 3, required) is either the bound leg or `null`. The
+  bound leg has exactly `flightId`, a positive safe integer ID from the
+  validated owner flight index, and `scheduledArrivalMs`, that leg's
+  scheduled arrival as a positive safe integer of UTC epoch milliseconds.
+  Only the schema 2 migration writes `null`. A new record always carries a
+  bound leg. Neither form changes after it is written.
 
 Both the parking poll and the Main-only owner note operation validate the
 record before use. Malformed, unreadable or unsupported records, and a
 schema 3 record with a missing or invalid `returnLeg`, hold unchanged.
-There is no automatic migration or deletion.
+There is no deletion and no migration other than the schema 2 one below.
 
 #### Binding the return leg
 
@@ -328,21 +331,25 @@ parked and drain notices are unaffected.
 
 One leg acts for at most one record per owner and VIN. When valid schema 3
 records for the same owner and VIN bind the same `flightId` and
-`scheduledArrivalMs`, only the one with the latest `baseline.at` acts; the
-others hold.
+`scheduledArrivalMs`, exactly one acts: the latest `baseline.at`, and on
+equal `baseline.at` the greater `trip`. The others hold.
 
 #### Schema 2 records and rollout
 
-A valid schema 2 record is a retained, unbound hold. The producer sends none
-of its notices, starts no climate for it, and never backfills a `returnLeg`
-or rewrites it. Its note, its notice slots and any climate gate stay as they
-are. It never blocks a new trip: new trips use their own filename, and
-owner-note selection never picks it.
+A schema 2 record has no evidence of which return flight it belongs to, so
+it is a retained, unbound hold. With v3 installed, the producer migrates a
+valid schema 2 record on its first read, by poll or note operation, before
+any other use. It rewrites and syncs the same file as schema 3 with every
+schema 2 field value unchanged and `returnLeg: null`. It never selects or
+backfills a leg. A record with `returnLeg: null` gets no notice and no
+climate, keeps its note, notice slots and any climate gate, and never blocks
+a new trip: new trips use their own filename, and owner-note selection never
+picks it.
 
-The note operation replaces only `note` on one schema 3 record whose
-`parked` slot is consumed and whose `return` slot is not. Without an
-explicit trip it selects among those records only. An explicit trip naming a
-schema 2 record holds unchanged.
+The note operation replaces only `note` on one record with a bound
+`returnLeg` whose `parked` slot is consumed and whose `return` slot is not.
+Without an explicit trip it selects among those records only. An explicit
+trip naming a record with `returnLeg: null` holds unchanged.
 
 Missing state allows a new record only after a verified correlation and a
 bound return leg. Schema 3 writes require installed contract
@@ -356,9 +363,9 @@ it first only holds airport work until that producer is deployed.
 ### Climate on landing
 
 Climate requires installed Host contract v3, a schema 2 enrollment with
-`climate_on_landing: true`, and a schema 3 parking record. Enrollment
-schema 1, `false`, a missing grant, or a schema 2 parking record never
-starts climate.
+`climate_on_landing: true`, and a parking record with a bound `returnLeg`.
+Enrollment schema 1, `false`, a missing grant, or a schema 2 parking record
+or one with `returnLeg: null` never starts climate.
 Consumer payloads, travel state and owner role grant nothing. Revoking or
 downgrading the grant stops further starts but clears no gate.
 
