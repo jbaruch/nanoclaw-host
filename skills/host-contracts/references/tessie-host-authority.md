@@ -306,7 +306,9 @@ with no record. Drop cancelled and diverted legs from the validated owner
 flight index. For each Travel trip, consider the legs with the latest
 scheduled departure. Among those scheduled to arrive at the departure
 airport after the outbound's scheduled departure, bind the one with the
-earliest scheduled arrival. Sync the leg and verified parking observation
+earliest scheduled arrival. Exclude any leg whose current arrival is not
+after the verification time, so a return that has already landed never
+binds to a newly verified parking. Sync the leg and verified parking observation
 in the same record before any notice or climate step. With no candidate,
 write nothing. A later poll may correlate again while the car is parked.
 
