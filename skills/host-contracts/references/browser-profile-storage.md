@@ -469,8 +469,8 @@ macOS account and NanoClaw's dedicated Chrome profile on the Mac.
    through the existing main-only bridge. Keep credential values, passkey
    dialogs, MFA material and payment details out of agent inputs and logs.
 4. This approval supplies no agent or guest access to the Mac session, account,
-   profile or Screen Sharing service. Keep CDP private under the existing
-   bridge contract. Keep Screen Sharing off the public internet. Leave Funnel
+   profile or Screen Sharing service, except the Fifty macOS CI lane below.
+   Keep CDP private under the existing bridge contract. Keep Screen Sharing off the public internet. Leave Funnel
    and general remote-access enrollment disabled.
 
 ### Current-State Acceptance
@@ -504,6 +504,25 @@ current native configuration and the owner's approved devices as evidence.
   Pause the handoff when the current evidence is missing or any check fails.
 
 Every other deployment uses its existing approved device and identity path.
+
+### Fifty macOS CI Lane
+
+The owner approved this exception on 2026-12-23. The `jbaruch/mini-watcher`
+runner pool may start one-use GitHub Actions runners under the existing macOS
+account, for `mini-ci-macos` jobs of the private `jbaruch/fifty-tabs-of-fares`
+repository only. Fifty's library only runs on macOS, and Google Flights
+rejects its Linux browser.
+
+- Same-repository branches only. Never fork or `adopt/*` branches, never a
+  public repository. The pool enforces this for every label.
+- At most one job at a time. Each job runs from a fresh runner copy that the
+  pool deletes afterwards.
+- A job has the account's file, keychain-backed tool, LAN and tailnet access,
+  so it could read this profile. Workflow steps must not open, copy, read or
+  log the profile folder, CDP or credentials; review Fifty's workflow changes
+  against this before merge.
+- Withdraw the lane, by removing the label from the pool, if Fifty gains an
+  outside contributor or becomes public.
 
 ## Backup
 
