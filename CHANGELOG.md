@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.99 — 2026-12-24
+
+- feat(tessie): bind airport parking to its return leg (schema 3)
+
 ## 0.6.98 — 2026-12-23
 
 - docs(host-contracts): allow the Fifty macOS CI lane under the rack Mini account
