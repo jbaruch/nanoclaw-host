@@ -290,8 +290,7 @@ control-free label, and a null or control-free note of at most 300 characters.
   before sending. Never clear or replay it after an uncertain delivery.
 - `returnLeg` (schema 3, required) is either the bound leg or `null`. The
   bound leg has exactly `flightId`, a positive safe integer ID from the
-  validated owner flight index, and `scheduledArrivalMs`, that leg's
-  scheduled arrival as a positive safe integer of UTC epoch milliseconds.
+  validated owner flight index.
   Only the schema 2 migration writes `null`. A new record always carries a
   bound leg. Neither form changes after it is written.
 
@@ -302,37 +301,26 @@ There is no deletion and no migration other than the schema 2 one below.
 
 #### Binding the return leg
 
-The return leg is chosen once, when the producer verifies the parking
-correlation for an outbound trip with no record yet. Candidates are legs in
-the validated owner flight index, from any Travel trip ID, that are the final
-leg of their journey, arrive at the record's airport, and are scheduled to
-arrive after the outbound flight's scheduled departure. Drop cancelled and
-diverted candidates first, then bind the one with the earliest scheduled
-arrival. Write the record with `returnLeg` and the verified parking
-observation, and sync it, before any notice or climate step. With no
-candidate, write nothing; a later poll may correlate again while the car is
-still parked.
+Choose the return leg once, when parking is verified for an outbound trip
+with no record. Drop cancelled and diverted legs from the validated owner
+flight index. For each Travel trip, consider the legs with the latest
+scheduled departure. Among those scheduled to arrive at the departure
+airport after the outbound's scheduled departure, bind the one with the
+earliest scheduled arrival. Sync the leg and verified parking observation
+in the same record before any notice or climate step. With no candidate,
+write nothing. A later poll may correlate again while the car is parked.
 
-On later polls the bound leg is the index leg whose ID equals
-`returnLeg.flightId` and whose scheduled arrival equals
-`returnLeg.scheduledArrivalMs`. Delay and landing come from that leg's live
-operational arrival and its matching drive block. Never re-select, rebind or
-substitute another flight. A later flight into the same airport, even on the
-same route, is not a rebooking.
+On later polls match the return by `returnLeg.flightId`. Use its current
+arrival and matching drive block for timing, including after a same-ID
+retime. If the leg is missing, cancelled, diverted or no longer arrives
+at the parking airport, hold silently. An unreadable or invalid index also
+holds silently. Preserve all slots and climate gates
+so work can resume if the same flight qualifies again. A return rebooked
+under a different flight ID gets no reminder or climate for this parking.
 
-If a validly read index no longer has the bound leg, or shows it cancelled or
-diverted, or has the ID with another scheduled arrival, the record holds its
-return-dependent work: no return notice and no climate on that poll. The
-first such poll reserves the `return` slot under the slot rules above and
-sends one fixed owner notice. It says the bound return flight no longer
-matches, so no return reminder follows, and climate starts only if that same
-flight lands. An unreadable or invalid index holds without a notice. The
-parked and drain notices are unaffected.
-
-One leg acts for at most one record per owner and VIN. When valid schema 3
-records for the same owner and VIN bind the same `flightId` and
-`scheduledArrivalMs`, exactly one acts: the latest `baseline.at`, and on
-equal `baseline.at` the greater `trip`. The others hold.
+Among valid bound records for the same owner and VIN, only the latest by
+`baseline.at` (greater `trip` on a tie) acts and can receive an unspecified
+owner note.
 
 #### Schema 2 records and rollout
 
@@ -340,11 +328,10 @@ A schema 2 record has no evidence of which return flight it belongs to, so
 it is a retained, unbound hold. With v3 installed, the producer migrates a
 valid schema 2 record on its first read, by poll or note operation, before
 any other use. It rewrites and syncs the same file with `schema_version: 3`,
-every other schema 2 field value unchanged, and `returnLeg: null`. It never selects or
-backfills a leg. A record with `returnLeg: null` gets no notice and no
-climate, keeps its note, notice slots and any climate gate, and never blocks
-a new trip: new trips use their own filename, and owner-note selection never
-picks it.
+every other schema 2 field value unchanged, and `returnLeg: null`. It never
+selects or backfills a leg. An unbound record keeps its note, slots and any
+climate gate. It sends no notices, starts no climate and cannot receive a
+note. New trips use their own filenames.
 
 The note operation replaces only `note` on one record with a bound
 `returnLeg` whose `parked` slot is consumed and whose `return` slot is not.
