@@ -16,8 +16,8 @@ applyTo: "src/memory-budget*, container/shared/memory-budget-*, skills/memory-di
 
 ## Ownership and Authorization
 
-- The main agent edits its own MEMORY.md for a memory diet, only on an explicit main-group request.
-- Moved incident text is kept verbatim in a reference file and linked from MEMORY.md.
+- The main agent diets its own group MEMORY.md and auto-memory index `trusted/MEMORY.md` only on an explicit main-group request or on the owner-approved weekly memory-diet cadence (2026-12-24). Its precheck wakes it only when either file has something to shrink.
+- A diet never deletes memory. Moved text is kept verbatim in a linked reference or topic file.
 - Exempt active-rule sections are never moved or edited by a diet.
 - Metadata and lookup grant no memory-write authority.
 
