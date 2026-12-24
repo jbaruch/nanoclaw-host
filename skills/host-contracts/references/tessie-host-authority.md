@@ -208,7 +208,7 @@ Admin gather projection. It introduces no wake/control/notice or persistent writ
 
 ## Airport parking
 
-Contract: tessie-airport-parking-host-v2
+Contract: tessie-airport-parking-host-v3
 
 Airport parking is a separate default-disabled producer. Only the host
 operator provisions `airport-enrollment.json` in the existing protected
@@ -271,10 +271,13 @@ access.
 ### Parking records and notice slots
 
 The private Host airport producer alone reads and writes
-`airport-<sha256([owner,trip])>.json` schema 2 in the same protected directory.
-It hashes the UTF-8 JSON array of owner JID and numeric trip ID. Each record has
+`airport-<sha256([owner,trip])>.json` in the same protected directory. It
+hashes the UTF-8 JSON array of owner JID and outbound numeric trip ID. It
+writes only schema 3, reads schemas 2 and 3, and migrates schema 2 as
+below. A schema 2 record has
 exactly `schema_version`, `owner`, `trip`, `vin`, `airport`, `label`, `note`,
-`homeKm`, `baseline` and `notices`. Require a matching filename and owner,
+`homeKm`, `baseline` and `notices`. A schema 3 record has exactly those
+fields plus `returnLeg`. Require a matching filename and owner,
 positive integer trip and airport IDs, a valid admitted VIN, a nonempty
 control-free label, and a null or control-free note of at most 300 characters.
 `homeKm` is a finite distance from 0.001 through 2000 km.
@@ -285,26 +288,80 @@ control-free label, and a null or control-free note of at most 300 characters.
 - `notices` has exactly three booleans, `parked`, `drain`, and `return`.
   A true slot is consumed, not proof of delivery. Persist and sync the slot
   before sending. Never clear or replay it after an uncertain delivery.
+- `returnLeg` (schema 3, required) is either the bound leg or `null`. The
+  bound leg has exactly `flightId`, a positive safe integer ID from the
+  validated owner flight index.
+  Only the schema 2 migration writes `null`. A new record always carries a
+  bound leg. Neither form changes after it is written.
 
 Both the parking poll and the Main-only owner note operation validate the
-record before use. The note operation replaces only `note` on the exact
-bound record. Missing state allows a new record only after a verified
-correlation. Malformed, unreadable or unsupported records hold unchanged.
-There is no automatic migration or deletion. A future producer must install
-a reviewed compatible reader before writing a successor schema.
+record before use. Malformed, unreadable or unsupported records, and a
+schema 3 record with a missing or invalid `returnLeg`, hold unchanged.
+There is no deletion and no migration other than the schema 2 one below.
+
+#### Binding the return leg
+
+Choose the return leg once, when parking is verified for an outbound trip
+with no record. Drop cancelled and diverted legs from the validated owner
+flight index. For each Travel trip, consider the legs with the latest
+scheduled departure. Among those scheduled to arrive at the departure
+airport after the outbound's scheduled departure, bind the one with the
+earliest scheduled arrival. Exclude any leg whose current arrival is not
+after the verification time, so a return that has already landed never
+binds to a newly verified parking. Sync the leg and verified parking observation
+in the same record before any notice or climate step. With no candidate,
+write nothing. A later poll may correlate again while the car is parked.
+
+On later polls match the return by `returnLeg.flightId`. Use its current
+arrival and matching drive block for timing, including after a same-ID
+retime. If the leg is missing, cancelled, diverted or no longer arrives
+at the parking airport, hold without an owner notice. If the index is
+unreadable or invalid, log a safe, actionable Host warning and hold
+without an owner notice. Preserve all slots and climate gates so work can
+resume if the same flight qualifies again. A return rebooked
+under a different flight ID gets no reminder or climate for this parking.
+
+Among valid bound records for the same owner and VIN, only the latest by
+`baseline.at` (greater `trip` on a tie) acts and can receive an unspecified
+owner note.
+
+#### Schema 2 records and rollout
+
+A schema 2 record has no evidence of which return flight it belongs to, so
+it is a retained, unbound hold. With v3 installed, the producer migrates a
+valid schema 2 record on its first read, by poll or note operation, before
+any other use. It rewrites and syncs the same file with `schema_version: 3`,
+every other schema 2 field value unchanged, and `returnLeg: null`. It never
+selects or backfills a leg. An unbound record keeps its note, slots and any
+climate gate. It sends no notices, starts no climate and cannot receive a
+note. New trips use their own filenames.
+
+The note operation replaces only `note` on one record with a bound
+`returnLeg` whose `parked` slot is consumed and whose `return` slot is not.
+Without an explicit trip it selects among those records only. An explicit
+trip naming a record with `returnLeg: null` holds unchanged.
+
+Missing state allows a new record only after a verified correlation and a
+bound return leg. Schema 3 writes require installed contract
+`tessie-airport-parking-host-v3`. A producer that reads schema 3 holds all
+airport work while v1 or v2 is installed. An older producer holds on the v3
+marker and holds on schema 3 records as unsupported. Publication order:
+merge and deploy the producer whose poll and owner-note readers accept both
+schemas, with reviewed tests for both, then publish this contract. Publishing
+it first only holds airport work until that producer is deployed.
 
 ### Climate on landing
 
-Schema 2 is a successor of v1: installed Host contract v1 or v2 is accepted,
-but climate requires installed v2 AND a schema 2 enrollment with
-`climate_on_landing: true`. A schema 2 enrollment with only v1 installed holds
-the producer. Schema 1, `false`, or a missing grant never starts climate.
+Climate requires installed Host contract v3, a schema 2 enrollment with
+`climate_on_landing: true`, and a parking record with a bound `returnLeg`.
+Enrollment schema 1, `false`, a missing grant, or a schema 2 parking record
+or one with `returnLeg: null` never starts climate.
 Consumer payloads, travel state and owner role grant nothing. Revoking or
 downgrading the grant stops further starts but clears no gate.
 
 The private producer alone reads and writes `climate-<sha256([owner,trip])>.json`
 schema 1 (same hash input, directory and `0600` contract as the parking record;
-the parking record stays schema 2, unmigrated). Exactly `schema_version`,
+gates keep their original key and are never migrated). Exactly `schema_version`,
 `owner`, `trip`, `vin` and `phase`, plus `notice` (the skip text, at most 400
 characters) only on skip gates. `phase` is `skipped`, `attempted` or `refused`
 (a skip whose notice was definitely refused; it always carries `notice`);
@@ -313,16 +370,18 @@ VIN equal to the parking record's, and an existing valid parking record.
 Malformed, unreadable or unsupported gates hold unchanged and are validated
 before any provider read or send. Never clear, prune or migrate a gate.
 
-A start is considered only when all hold: the return flight (not cancelled or
-diverted) has computed status `landed`; the parking record's vehicle is
+A start is considered only when all hold: the record's bound return leg
+matches under Binding the return leg, is not cancelled or diverted, and has
+computed status `landed`; the parking record's vehicle is
 admitted and still parked within 150 m of the baseline; and exactly one Travel
-`airport_arrival` drive block exists for the return flight's canonical leg key
+`airport_arrival` drive block exists for the bound leg's canonical leg key
 whose vehicle selector is null or matches the VIN or alias. That block's start
 is the actual arrival plus Travel's post-arrival delay, so climate is due from
 `climate_lead_minutes` (default five) before block start until block end;
 outside that window nothing happens. A delay re-plan needs no state: each poll re-reads flight and block,
-so a moved block moves the due time until a gate is written. A cancelled,
-diverted or not yet landed flight starts nothing until a new landed time exists.
+so a moved block moves the due time until a gate is written. A bound leg not
+yet landed starts nothing; a cancelled, diverted or missing one holds under
+Binding the return leg.
 
 Battery guard, from the same cached charge projection as the drain warning
 extrapolated to now: when projected charge minus a 2-point climate allowance
@@ -344,7 +403,7 @@ command journal also refuses a second attempt. Never add a route. At most one
 start per trip: any error, refusal or unknown POST outcome stays `attempted`,
 is never replayed and needs host inspection. Success writes nothing further.
 
-Revalidate the enrollment grant, installed v2 contract, owner and identity
+Revalidate the enrollment grant, installed v3 contract, owner and identity
 before reads and after every awaited I/O; revalidate vehicle admission after
 the guard decision and immediately before writing the gate. The climate start
 adds no wake, other command, role, route or enrollment writer. The skipped
