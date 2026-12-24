@@ -313,9 +313,10 @@ write nothing. A later poll may correlate again while the car is parked.
 On later polls match the return by `returnLeg.flightId`. Use its current
 arrival and matching drive block for timing, including after a same-ID
 retime. If the leg is missing, cancelled, diverted or no longer arrives
-at the parking airport, hold silently. An unreadable or invalid index also
-holds silently. Preserve all slots and climate gates
-so work can resume if the same flight qualifies again. A return rebooked
+at the parking airport, hold without an owner notice. If the index is
+unreadable or invalid, log a safe, actionable Host warning and hold
+without an owner notice. Preserve all slots and climate gates so work can
+resume if the same flight qualifies again. A return rebooked
 under a different flight ID gets no reminder or climate for this parking.
 
 Among valid bound records for the same owner and VIN, only the latest by
