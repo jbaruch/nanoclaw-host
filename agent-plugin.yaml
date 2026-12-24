@@ -108,6 +108,9 @@ artifacts:
           - skills/memory-diet/**
           - skills/memory-hygiene/**
           - tests/test_memory_*.py
+          - trusted/*.md
+          - groups/*/MEMORY.md
+          - groups/*/memory/incidents/**
     - id: no-deferral
       path: rules/no-deferral.md
       activation:

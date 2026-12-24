@@ -43,7 +43,7 @@ An unavailable sibling, unsupported policy/version, oversized input, malformed U
 
 ## Memory Diet
 
-The admin `memory-diet` skill runs on an explicit main-group request or on its weekly cadence. The owner approved the cadence on 2026-12-24: "Yes, diet it and schedule a periodic diet". Its precheck wakes the cadence only when the index has meaningful text above its per-line cap or the group file is over budget with a long non-exempt section. A diet never deletes memory, and the helper's metadata grants no memory-write authority; the request or approved cadence does.
+The admin `memory-diet` skill runs on an explicit main-group request or on its weekly cadence. The owner approved the cadence on 2026-12-24: "Yes, diet it and schedule a periodic diet". Its precheck wakes the cadence only when the index has meaningful text above its per-line cap or the group file is over budget with a long non-exempt section, or when measuring fails, to report it. A diet never deletes memory, and the helper's metadata grants no memory-write authority; the request or approved cadence does.
 
 - Group `MEMORY.md`: the main agent measures it with this helper, moves chosen incident sections verbatim into `memory/incidents/` reference files, and leaves each heading with a one-line lesson and a link.
 - Auto-memory index `trusted/MEMORY.md`: each long link entry becomes its unchanged link plus a short hook. The full original line is first appended verbatim to the linked topic file. Headings, non-entry lines and exempt sections stay unchanged.
