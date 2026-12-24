@@ -339,8 +339,8 @@ equal `baseline.at` the greater `trip`. The others hold.
 A schema 2 record has no evidence of which return flight it belongs to, so
 it is a retained, unbound hold. With v3 installed, the producer migrates a
 valid schema 2 record on its first read, by poll or note operation, before
-any other use. It rewrites and syncs the same file as schema 3 with every
-schema 2 field value unchanged and `returnLeg: null`. It never selects or
+any other use. It rewrites and syncs the same file with `schema_version: 3`,
+every other schema 2 field value unchanged, and `returnLeg: null`. It never selects or
 backfills a leg. A record with `returnLeg: null` gets no notice and no
 climate, keeps its note, notice slots and any climate gate, and never blocks
 a new trip: new trips use their own filename, and owner-note selection never
