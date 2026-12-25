@@ -296,21 +296,23 @@ require for a Trips index read. It adds no OAuth access and no API access.
    interception and redirect rules applied to every request. Permitted GET
    paths are exactly `/app/user2/trips` and
    `/app/user2/trips/<uuid>/itinerary`, optionally with one
-   `flightSegmentUuid=<uuid>` query parameter. Refuse every other path,
-   including the trip changing routes.
-3. The adapter may click only the trip list's Upcoming, Past and Canceled
-   tabs and its page buttons. The list shows a tab and page without changing
-   the URL, so the adapter selects each control by its role and exact label,
-   and never by coordinates or page-supplied script. It never clicks a trip
-   action, a form, sign-in or the account menu, and never runs site scripts or
-   API calls. Open an itinerary only from a trip identifier read from the
-   list.
-4. Before any trip read, the adapter checks the signed-in identity: the header
-   account button's text must equal the name the Host pins in
-   `SOURCE_READ_NAVAN_ACCOUNT_NAME`. Refuse the read if it is unset or the
-   text differs, and return `refused`. The portal shows a name, not an email,
-   so this proves the display name only. Never read the traveler name on a
-   trip card as the account.
+   `flightSegmentUuid=<uuid>` query parameter. These are the stable handle.
+   Refuse every other path, including the trip changing routes.
+3. Intent: read the trip list and each trip's itinerary on Navan. The adapter
+   may only switch between the list's trip views (upcoming, past, canceled)
+   and its pages, and open an itinerary from a trip identifier read from the
+   list. It finds those controls by meaning and role, not by label wording or
+   coordinates. It never changes or books anything, never acts on a trip,
+   form, sign-in or the account menu, and never runs site scripts or API
+   calls. If a page clearly is not Trips, or asks to change state, stop and
+   report what was seen.
+4. Before any trip read, confirm the signed-in account is the owner's. The
+   Host pins the owner's display name in `SOURCE_READ_NAVAN_ACCOUNT_NAME`;
+   refuse the read if it is unset. Judge from the signed-in account shown on
+   the page, not the traveler name on a trip card, and accept formatting
+   differences of the same name. If it is another account or cannot be
+   determined, stop and return `refused`. The portal shows a name, not an
+   email, so this proves the display name only.
 5. Return only rendered text, at most 8,192 characters per read and 50 reads
    per job. A new attempt of the same job never reopens the window. A capped,
    failed or incomplete read is `incomplete`, never empty. Report

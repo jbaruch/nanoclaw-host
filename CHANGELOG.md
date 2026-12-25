@@ -1,8 +1,12 @@
 # Changelog
 
+## 0.6.102 — 2026-12-25
+
+- feat(host-contracts): allow the fixed read-only Navan Trips read for the Work Inboxes job, stated as intent (read trips and itineraries, switch views only, confirm the owner's account) rather than exact page text
+
 ## 0.6.100 — 2026-12-25
 
-- feat(host-contracts): allow the fixed read-only Navan Trips read for the Work Inboxes job
+- feat(memory-budget): allow an owner-approved weekly memory diet of group MEMORY.md and the auto-memory index
 
 ## 0.6.99 — 2026-12-24
 

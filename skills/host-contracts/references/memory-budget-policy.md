@@ -16,7 +16,7 @@ The immutable agent copies live together under `/app/shared/`, owned by the imag
 
 - The admin reader invokes only `node /app/shared/memory-budget-cli.mjs` with no arguments.
 - Caller data cannot select an executable, policy path, provider root or replacement parser.
-- Supply the exact group `MEMORY.md` UTF-8 bytes on stdin, preserving BOM, CRLF and Unicode.
+- Supply the exact UTF-8 bytes of the group `MEMORY.md` or, for a diet's exemptions, the auto-memory index `trusted/MEMORY.md` on stdin, preserving BOM, CRLF and Unicode.
 - The helper bounds input through the canonical policy's `max_source_bytes` before analysis.
 - The helper reads only its co-shipped sibling policy/module and does not modify memory, references, policy or jobs.
 - Before live use, verify the artifact and its parent cannot be written or renamed by the actual agent identity. A source fixture or copied writable helper is not deployed image evidence.
@@ -43,7 +43,13 @@ An unavailable sibling, unsupported policy/version, oversized input, malformed U
 
 ## Memory Diet
 
-The admin `memory-diet` skill runs only on an explicit main-group request. The main agent measures MEMORY.md with this helper, moves chosen incident sections verbatim into `memory/incidents/` reference files, and leaves each heading with a one-line lesson and a link. Exempt sections are never chosen. The helper's metadata grants no memory-write authority; the owner's request does. The host's job-based extraction (plans, results, private journals) is retired.
+The admin `memory-diet` skill runs on an explicit main-group request or on its weekly cadence. The owner approved the cadence on 2026-12-24: "Yes, diet it and schedule a periodic diet". Its precheck wakes the cadence only when the index has meaningful text above its per-line cap or the group file is over budget with a long non-exempt section, or when measuring fails, to report it. A diet never deletes memory, and the helper's metadata grants no memory-write authority; the request or approved cadence does.
+
+- Group `MEMORY.md`: the main agent measures it with this helper, moves chosen incident sections verbatim into `memory/incidents/` reference files, and leaves each heading with a one-line lesson and a link.
+- Auto-memory index `trusted/MEMORY.md`: each long link entry becomes its unchanged link plus a short hook. The full original line is first appended verbatim to the linked topic file. Headings, non-entry lines and exempt sections stay unchanged.
+- Exempt sections are never chosen in either file.
+
+The host's job-based extraction (plans, results, private journals) is retired.
 
 ## Regression Coverage
 

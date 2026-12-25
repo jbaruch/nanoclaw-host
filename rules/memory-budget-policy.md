@@ -1,6 +1,6 @@
 ---
 alwaysApply: false
-applyTo: "src/memory-budget*, container/shared/memory-budget-*, skills/memory-diet/**, skills/memory-hygiene/**, tests/test_memory_*.py — when analyzing canonical memory budgets or running a memory diet"
+applyTo: "src/memory-budget*, container/shared/memory-budget-*, skills/memory-diet/**, skills/memory-hygiene/**, tests/test_memory_*.py, trusted/**/*.md, groups/*/MEMORY.md, groups/*/memory/incidents/** — when analyzing canonical memory budgets or running a memory diet"
 ---
 
 # Memory Budget Policy
