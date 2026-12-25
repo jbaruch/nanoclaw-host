@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.6.99 — 2026-12-24
+## 0.6.100 — 2026-12-25
 
 - feat(memory-budget): allow an owner-approved weekly memory diet of group MEMORY.md and the auto-memory index
+
+## 0.6.99 — 2026-12-24
+
+- feat(tessie): bind airport parking to its return leg (schema 3)
 
 ## 0.6.98 — 2026-12-23
 
