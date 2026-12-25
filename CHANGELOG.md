@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.100 — 2026-12-25
+
+- feat(host-contracts): allow the fixed read-only Navan Trips read for the Work Inboxes job
+
 ## 0.6.99 — 2026-12-24
 
 - feat(tessie): bind airport parking to its return leg (schema 3)

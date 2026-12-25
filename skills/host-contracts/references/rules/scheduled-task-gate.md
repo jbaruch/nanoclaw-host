@@ -12,7 +12,7 @@ The new submission route is unavailable until the producer is deployed and verif
 
 1. Core verifies the registered configured Main Work Inboxes cadence, completed precheck and exact live post-Gmail occurrence and attempt. Preserve its existing model and schedule.
 2. Gate submission deterministically on a pending Trips queue generation. Deduplicate by mailbox, native thread and generation. Persist the accepted job ID under the Admin state lock.
-3. Admit only the fixed read-only Navan workflow as a dedicated one-shot with explicit model and schedule. No arbitrary prompt, URL, target, schedule or additional polling cadence. The notification reader allows only the existing itinerary path. Any Trips index or search needs separately reviewed Host authority and an enforced adapter.
+3. Admit only the fixed read-only Navan workflow as a dedicated one-shot with explicit model and schedule. No arbitrary prompt, URL, target, schedule or additional polling cadence. The notification reader allows only the existing itinerary path. The Trips index read has that authority only under `skills/host-contracts/references/browser-profile-storage.md` Work Inboxes Navan Trips read. Any other index or search needs separately reviewed Host authority and an enforced adapter.
 4. Apply the Asynchronous browser workers contract in `skills/host-contracts/references/browser-profile-storage.md` to admission and private result consumption. An individual itinerary read cannot settle the queue.
 
 Every other scheduled caller remains outside this exception.
