@@ -292,11 +292,14 @@ require for a Trips index read. It adds no OAuth access and no API access.
    preconditions and the admission rules above may use it. Other jobs,
    scheduled runs and the notification reader keep their existing authority.
 2. The Host adapter, not the prompt, enforces the reads below on the exact
-   origin `https://app.navan.com`, with the Source navigation checks,
-   interception and redirect rules applied to every request. Permitted GET
-   paths are exactly `/app/user2/trips` and
-   `/app/user2/trips/<uuid>/itinerary`, optionally with one
-   `flightSegmentUuid=<uuid>` query parameter. These are the stable handle.
+   origin `https://app.navan.com`. Permitted GET paths are exactly
+   `/app/user2/trips` and `/app/user2/trips/<uuid>/itinerary`, optionally with
+   one `flightSegmentUuid=<uuid>` query parameter. For this job only, this
+   path and query allowlist replaces the Source navigation path table and
+   query-parameter rule; it does not widen the notification reader's
+   allowlist. The Source navigation origin, method, encoding, interception,
+   action-route and redirect checks still apply to every request. These paths
+   are the stable handle.
    Refuse every other path, including the trip changing routes.
 3. Intent: read the trip list and each trip's itinerary on Navan. The adapter
    may only switch between the list's trip views (upcoming, past, canceled)

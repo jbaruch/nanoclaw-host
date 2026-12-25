@@ -28,6 +28,7 @@
     "rules/dual-agent-coexistence.md",
     "rules/staging-diff-protocol.md",
     "rules/no-deferral.md",
+    "rules/page-intent.md",
     "rules/boyscout-host.md",
     "rules/tile-content-pipeline.md",
     "rules/cross-tier-skill-state.md",

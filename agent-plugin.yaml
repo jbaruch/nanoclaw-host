@@ -144,6 +144,12 @@ artifacts:
       path: rules/overlay-tile-authoring.md
       activation:
         mode: always
+    - id: page-intent
+      path: rules/page-intent.md
+      activation:
+        mode: paths
+        paths:
+          - '**'
     - id: persona-persist-reviewed
       path: rules/persona-persist-reviewed.md
       activation:

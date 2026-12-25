@@ -4,6 +4,10 @@
 
 - feat(host-contracts): allow the fixed read-only Navan Trips read for the Work Inboxes job, stated as intent (read trips and itineraries, switch views only, confirm the owner's account) rather than exact page text
 
+## 0.6.101 — 2026-12-25
+
+- feat(host-contracts): add the page-intent rule so page readers express intent, not exact page text (0.6.100 is taken by #236; #238 also claims it and must take the next free version)
+
 ## 0.6.100 — 2026-12-25
 
 - feat(memory-budget): allow an owner-approved weekly memory diet of group MEMORY.md and the auto-memory index
