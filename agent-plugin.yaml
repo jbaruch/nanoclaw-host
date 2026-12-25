@@ -1,6 +1,6 @@
 schemaVersion: 1
 name: jbaruch/nanoclaw-host
-version: 0.6.99
+version: 0.6.100
 description: Host rules and skills for NanoClaw deployment, image package inventories, private browser access, plugin promotion, staging and upstream updates.
 source:
   repository: https://github.com/jbaruch/nanoclaw-host
@@ -108,6 +108,9 @@ artifacts:
           - skills/memory-diet/**
           - skills/memory-hygiene/**
           - tests/test_memory_*.py
+          - trusted/**/*.md
+          - groups/*/MEMORY.md
+          - groups/*/memory/incidents/**
     - id: no-deferral
       path: rules/no-deferral.md
       activation:
