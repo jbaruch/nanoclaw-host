@@ -12,7 +12,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SCRIPT="$SCRIPT_DIR/../skills/add-ugos-project/scripts/register-ugos-project.sh"
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/register-ugos-project.XXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 
 PASS=0
@@ -121,7 +121,7 @@ invalid_args "usage:" foo
 invalid_args "project name must be lowercase" BadName container/foo
 invalid_args "must be relative" valid-name /absolute/path
 invalid_args "must not contain '..'" valid-name ../escape
-invalid_args "dir may only contain" valid-name 'space here'
+invalid_args "dir may only contain" valid-name 'a;b'
 
 # === happy-path JSON contract test ===================================
 

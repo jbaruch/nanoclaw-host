@@ -15,7 +15,7 @@
 set -euo pipefail
 
 SCRIPT="$(cd "$(dirname "$0")" && pwd)/../skills/onecli-web/scripts/onecli-web.sh"
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/onecli-web.XXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 
 PASS=0
