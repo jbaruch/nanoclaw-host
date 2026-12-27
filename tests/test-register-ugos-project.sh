@@ -12,7 +12,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SCRIPT="$SCRIPT_DIR/../skills/add-ugos-project/scripts/register-ugos-project.sh"
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/register-ugos-project.XXXXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 
 PASS=0
@@ -34,11 +34,7 @@ run_script() {
   local stdout_path="$WORK/stdout"
   local stderr_path="$WORK/stderr"
   local rc=0
-  if [ -n "$_ssh" ]; then
-    SSH="$_ssh" "$SCRIPT" "$@" >"$stdout_path" 2>"$stderr_path" || rc=$?
-  else
-    "$SCRIPT" "$@" >"$stdout_path" 2>"$stderr_path" || rc=$?
-  fi
+  SSH="$_ssh" "$SCRIPT" "$@" >"$stdout_path" 2>"$stderr_path" || rc=$?
   STDOUT=$(cat "$stdout_path")
   STDERR=$(cat "$stderr_path")
   RC=$rc
@@ -85,21 +81,16 @@ STUB
 }
 
 make_ssh_stub_mismatch() {
-  # Stub that reports an existing dir-symlink with the wrong target.
   local stub="$WORK/ssh-mismatch"
+  ln -s /wrong/path "$WORK/foo"
   cat > "$stub" <<'STUB'
 #!/usr/bin/env bash
-shift
-stdin=$(cat)
-case "$stdin" in
-  *"readlink -f"*) echo "/home/jbaruch/nanoclaw" ;;
-  *"test -f -- "*) : ;;
-  *"ln -s --"*)
-    echo "existing symlink at /volume1/docker/foo points at '/wrong/path', expected '/home/jbaruch/nanoclaw/container/foo'" >&2
-    exit 1
-    ;;
-  *) exit 0 ;;
-esac
+set -euo pipefail
+work=$(dirname "$0")
+if [[ "${5:-}" == "/volume1/docker/foo" ]]; then
+  exec bash -s -- "$work/foo" "$6"
+fi
+exec "$work/ssh-happy" "$@"
 STUB
   chmod +x "$stub"
   echo "$stub"
@@ -109,23 +100,23 @@ STUB
 
 echo "[1] arg validation"
 
-run_script "" ""
-[ "$RC" -ne 0 ] && pass_test "rejects no args" || fail_test "no args should fail"
+invalid_args() {
+  local diagnostic="$1"
+  shift
+  run_script "$WORK/unexpected-ssh" "$@"
+  if [[ "$RC" == 1 && "$STDERR" == *"$diagnostic"* && "$STDERR" != *"unexpected-ssh"* ]]; then
+    pass_test "$diagnostic ($*)"
+  else
+    fail_test "expected validation before SSH for [$*], got $RC: $STDERR"
+  fi
+}
 
-run_script "" foo
-[ "$RC" -ne 0 ] && pass_test "rejects single arg" || fail_test "single arg should fail"
-
-run_script "" BadName container/foo
-[ "$RC" -ne 0 ] && pass_test "rejects uppercase project name" || fail_test "uppercase should fail"
-
-run_script "" valid-name /absolute/path
-[ "$RC" -ne 0 ] && pass_test "rejects absolute in-repo dir" || fail_test "absolute should fail"
-
-run_script "" valid-name ../escape
-[ "$RC" -ne 0 ] && pass_test "rejects in-repo dir containing '..'" || fail_test "'..' should fail"
-
-run_script "" valid-name 'a;rm -rf /'
-[ "$RC" -ne 0 ] && pass_test "rejects in-repo dir with shell metacharacters" || fail_test "metachars should fail"
+invalid_args "usage:"
+invalid_args "usage:" foo
+invalid_args "project name must be lowercase" BadName container/foo
+invalid_args "must be relative" valid-name /absolute/path
+invalid_args "must not contain '..'" valid-name ../escape
+invalid_args "dir may only contain" valid-name 'a;b'
 
 # === happy-path JSON contract test ===================================
 
@@ -153,6 +144,8 @@ assert d["in_repo_dir"] == "container/litellm"
 assert d["dir_symlink"] == "/volume1/docker/nanoclaw-litellm"
 assert d["compose_size_baseline"] == 4386
 assert isinstance(d["compose_size_baseline"], int)
+assert "sudo python3" in d["ugos_insert_command"]
+assert d["project"] in d["ugos_insert_command"]
 assert d["env_symlink"] == "created"
 '; then
   fail_test "happy path JSON contract"
@@ -186,26 +179,8 @@ echo "[4] symlink target mismatch aborts"
 
 SSH_MISMATCH=$(make_ssh_stub_mismatch)
 run_script "$SSH_MISMATCH" foo container/foo
-[ "$RC" -ne 0 ] && pass_test "symlink mismatch surfaces non-zero exit" \
+[[ "$RC" == 1 && "$STDERR" == *"points at '/wrong/path'"* ]] && pass_test "symlink mismatch surfaces non-zero exit" \
   || fail_test "symlink mismatch should fail (rc=$RC)"
-
-# === ugos_insert_command stays as valid JSON ==========================
-
-echo "[5] ugos_insert_command escapes correctly in JSON"
-
-run_script "$SSH_HAPPY" nanoclaw-litellm container/litellm
-if ! echo "$STDOUT" | python3 -c '
-import json, sys
-d = json.load(sys.stdin)
-cmd = d["ugos_insert_command"]
-assert "sudo python3" in cmd, cmd
-assert "nanoclaw-litellm" in cmd, cmd
-'; then
-  fail_test "ugos_insert_command JSON-escape integrity"
-  echo "    stdout: $STDOUT"
-else
-  pass_test "ugos_insert_command escapes correctly inside JSON"
-fi
 
 # === summary =========================================================
 
