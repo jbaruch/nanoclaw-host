@@ -41,7 +41,10 @@ function fixture(t, options = {}) {
     (/** @type {any[]} */ ...args) => {
       validators.push(args);
       if (options.validatorFailure)
-        throw Object.assign(new Error("PRIVATE_VALIDATOR"), { status: 1 });
+        throw Object.assign(new Error("PRIVATE_VALIDATOR"), {
+          status: 1,
+          stderr: "PRIVATE_STDERR",
+        });
       return options.validatorOutput ?? '{"available":true}\n';
     },
   );
@@ -507,7 +510,7 @@ test("validator failure cannot open a browser or disclose child stderr", async (
   await assert.rejects(capture(), (error) => {
     assert.ok(error instanceof Error);
     assert.match(error.message, /Sessionize capture unavailable/);
-    assert.doesNotMatch(error.message, /PRIVATE_VALIDATOR/);
+    assert.doesNotMatch(error.message, /PRIVATE_VALIDATOR|PRIVATE_STDERR/);
     return true;
   });
   assert.equal(f.discovery.mock.callCount(), 0);
@@ -1175,6 +1178,8 @@ for (const [tag, style] of /** @type {[string,Record<string,string>][]} */ ([
 
 for (const [filter, ancestor] of /** @type {const} */ ([
   ["opacity(0)", false],
+  ["opacity(0)", true],
+  ["blur(2px)", false],
   ["blur(2px)", true],
 ])) {
   test(`holds unsupported filter ${filter} on ${ancestor ? "ancestor" : "direct text"} before exporting descendants`, async (t) => {

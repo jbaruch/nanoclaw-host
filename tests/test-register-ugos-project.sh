@@ -81,21 +81,16 @@ STUB
 }
 
 make_ssh_stub_mismatch() {
-  # Stub that reports an existing dir-symlink with the wrong target.
   local stub="$WORK/ssh-mismatch"
+  ln -s /wrong/path "$WORK/foo"
   cat > "$stub" <<'STUB'
 #!/usr/bin/env bash
-shift
-stdin=$(cat)
-case "$stdin" in
-  *"readlink -f"*) echo "/home/jbaruch/nanoclaw" ;;
-  *"test -f -- "*) : ;;
-  *"ln -s --"*)
-    echo "existing symlink at /volume1/docker/foo points at '/wrong/path', expected '/home/jbaruch/nanoclaw/container/foo'" >&2
-    exit 1
-    ;;
-  *) exit 0 ;;
-esac
+set -euo pipefail
+work=$(dirname "$0")
+if [[ "${5:-}" == "/volume1/docker/foo" ]]; then
+  exec bash -s -- "$work/foo" "$6"
+fi
+exec "$work/ssh-happy" "$@"
 STUB
   chmod +x "$stub"
   echo "$stub"
