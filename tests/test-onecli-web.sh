@@ -74,7 +74,9 @@ if [[ -n "${LSOF_WARN:-}" ]]; then
     "      Output information may be incomplete." '      assuming "dev=36000719" from mount table' >&2
 fi
 if [[ -n "${LSOF_BROKEN:-}" ]]; then echo "lsof: can't read kernel memory" >&2; exit 1; fi
-port="$(printf '%s\n' "$@" | sed -n 's/^-iTCP://p')"
+for arg in "$@"; do
+  case "$arg" in -iTCP:*) port=${arg#-iTCP:} ;; esac
+done
 if [[ -e "$STATE/forward-$port" ]]; then
   printf 'COMMAND PID USER\nssh %s owner\n' "$(cat "$STATE/forward-$port")"
   exit 0
@@ -177,6 +179,9 @@ cat > "$BIN/limactl" <<'EOF'
 echo "$*" >> "$STATE/limactl.log"
 touch "$STATE/lima-master"
 EOF
+# Fake listeners change only when the SSH stub changes their files. Advance polling
+# immediately when close waits for a listener owned by another process.
+printf '#!/bin/sh\nexit 0\n' > "$BIN/sleep"
 chmod +x "$BIN"/*
 
 SOCK="$WORK/home/.ssh/onecli-web.sock"
@@ -201,13 +206,16 @@ run() {
   done
   shift
   RC=0
-  OUT=$(env ${extra[@]+"${extra[@]}"} HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" \
+  OUT=$(env ${extra[@]+"${extra[@]}"} PATH="$BIN:$PATH" HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" \
     LSOF="$BIN/lsof" LIMACTL="$BIN/limactl" "$SCRIPT" "$@" 2> "$WORK/stderr") || RC=$?
   ERR=$(cat "$WORK/stderr")
 }
 
 forwards() {
-  find "$STATE" -name 'forward-*' -exec basename {} \; | sort | tr '\n' ' '
+  local path
+  for path in "$STATE"/forward-*; do
+    if [[ -f "$path" ]]; then printf '%s ' "${path##*/}"; fi
+  done
 }
 
 echo "usage"
@@ -319,17 +327,11 @@ check "exit" "$RC" 1
 contains "the diagnostic names the port" "$ERR" "127.0.0.1:10256 here is held by something that isn't OneCLI"
 check "no ssh call" "$(cat "$STATE/ssh.log")" ""
 
-echo "open elsewhere stops when the Mini's open fails"
-reset
-run REMOTE_FAIL=1 -- open
-check "exit" "$RC" 1
-contains "it says so" "$ERR" "opening OneCLI's ports on mini failed"
-check "no forward here" "$(forwards)" ""
-
 echo "open elsewhere undoes the Mini's new forwards when the local tunnel fails"
 reset
 run MASTER_FAIL=1 -- open
 check "exit" "$RC" 1
+contains "local tunnel diagnostic includes ssh exit" "$ERR" "through mini (ssh exit 255)"
 contains "it closes on the Mini only what this run created" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
 check "no forward here" "$(forwards)" ""
 
@@ -456,24 +458,19 @@ run CURL_DOWN=1 REMOTE_CLOSE_FAIL=3 -- open
 check "exit" "$RC" 1
 contains "it names the close's exit" "$ERR" "COULDN'T undo this run's forwards on the Mini (10254 10256; its close exit 3)"
 
-echo "failed forwards name ssh's exit"
-reset
-run MASTER_FAIL=1 -- open
-contains "elsewhere" "$ERR" "through mini (ssh exit 255)"
+echo "failed Mini forward names ssh exit"
 reset
 as_mini
 run LIMA_FORWARD_FAIL=10256 -- open
 check "on the Mini: exit" "$RC" 1
 contains "on the Mini" "$ERR" "couldn't forward 127.0.0.1:10256 on the Mini to 172.17.0.1:10256 in mini-services (ssh -O forward exit 255)"
 check "and the earlier forward is undone" "$(forwards)" ""
-reset
-run REMOTE_FAIL=1 -- open
-contains "the Mini's open" "$ERR" "failed (exit 1; its diagnostic is above). Run close"
-
 echo "a Mini open whose own rollback failed is not reported as undone"
 reset
 run REMOTE_FAIL=1 -- open
 check "exit" "$RC" 1
+contains "remote open diagnostic includes exit" "$ERR" "opening OneCLI's ports on mini failed (exit 1; its diagnostic is above). Run close"
+check "no forward here" "$(forwards)" ""
 contains "the Mini's rollback failure comes through" "$ERR" "COULDN'T undo the Mini's 127.0.0.1:10254 forward (ssh -O cancel exit 255): it is still open"
 lacks "nothing claims the forwards were undone" "$ERR" "undid"
 contains "it points at close" "$ERR" "Run close: it removes whatever of this script's is left"

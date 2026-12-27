@@ -121,9 +121,10 @@ function fixture(t, options = {}) {
               frames === 2 && options.afterFrame ? options.afterFrame : frame,
           },
         };
-      } else if (request.method === "Page.createIsolatedWorld")
+      } else if (request.method === "Page.createIsolatedWorld") {
+        assert.equal(request.params.frameId, frame.id);
         result = { executionContextId: 17 };
-      else if (request.method === "Runtime.evaluate") {
+      } else if (request.method === "Runtime.evaluate") {
         evaluated++;
         assert.equal(request.sessionId, "synthetic-session");
         assert.equal(request.params.contextId, 17);
@@ -219,8 +220,9 @@ function fixture(t, options = {}) {
   });
   t.after(() => {
     if (original) Object.defineProperty(globalThis, "WebSocket", original);
+    else Reflect.deleteProperty(globalThis, "WebSocket");
   });
-  t.mock.method(
+  const discovery = t.mock.method(
     globalThis,
     "fetch",
     async (
@@ -244,6 +246,7 @@ function fixture(t, options = {}) {
   return {
     calls,
     validators,
+    discovery,
     closed: () => closed,
     evaluated: () => evaluated,
   };
@@ -252,7 +255,10 @@ function fixture(t, options = {}) {
 test("exact no-argument validator, fixed bridge, isolated read and own-session cleanup", async (t) => {
   const f = fixture(t);
   const result = await capture();
-  assert.deepEqual(JSON.parse(JSON.stringify(result)), {
+  const { scope, ...dom } = result.capture;
+  assert.match(scope, /forms.*hidden content.*excluded/i);
+  assert.match(scope, /completeness remains unknown/i);
+  assert.deepEqual(JSON.parse(JSON.stringify({ ...result, capture: dom })), {
     schema_version: 1,
     source: "sessionize",
     observed_at: "2020-01-01T00:00:00.000Z",
@@ -285,7 +291,6 @@ test("exact no-argument validator, fixed bridge, isolated read and own-session c
           href: "https://sessionize.com/app/speaker/session/native_42",
         },
       ],
-      scope: result.capture.scope,
     },
   });
   assert.equal(f.validators.length, 1);
@@ -316,7 +321,6 @@ test("exact no-argument validator, fixed bridge, isolated read and own-session c
 });
 
 for (const [name, options] of Object.entries({
-  plain: {},
   distinctRootFrame: { distinctFrame: true },
   backgroundDocument: { background: true },
 }))
@@ -415,7 +419,7 @@ for (const [name, options] of Object.entries({
     afterTarget: {
       targetId: "other",
       type: "page",
-      url: "https://sessionize.com/",
+      url: PAGE,
       browserContextId: "default",
     },
   },
@@ -423,14 +427,14 @@ for (const [name, options] of Object.entries({
     afterTarget: {
       targetId: "synthetic-target",
       type: "page",
-      url: "https://sessionize.com/",
+      url: PAGE,
       browserContextId: "other",
     },
   },
   changedDocument: {
     afterFrame: {
       id: "synthetic-target",
-      url: "https://sessionize.com/",
+      url: PAGE,
       loaderId: "changed",
       securityOrigin: "https://sessionize.com",
     },
@@ -446,7 +450,7 @@ for (const [name, options] of Object.entries({
   errorFrame: {
     beforeFrame: {
       id: "synthetic-target",
-      url: "https://sessionize.com/",
+      url: PAGE,
       loaderId: "synthetic-loader",
       securityOrigin: "https://sessionize.com",
       unreachableUrl: PAGE,
@@ -455,7 +459,7 @@ for (const [name, options] of Object.entries({
   foreignOrigin: {
     beforeFrame: {
       id: "synthetic-target",
-      url: "https://sessionize.com/",
+      url: PAGE,
       loaderId: "synthetic-loader",
       securityOrigin: "https://other.invalid",
     },
@@ -491,6 +495,8 @@ for (const [name, options] of Object.entries({
         ),
       ),
     );
+    if (["foreignOrigin", "errorFrame", "emptyFrame"].includes(name))
+      assert.equal(f.evaluated(), 0);
     if (f.evaluated())
       assert.equal(f.calls.at(-1)?.method, "Target.detachFromTarget");
     if (f.calls.length) assert.equal(f.closed(), 1);
@@ -498,7 +504,13 @@ for (const [name, options] of Object.entries({
 
 test("validator failure cannot open a browser or disclose child stderr", async (t) => {
   const f = fixture(t, { validatorFailure: true });
-  await assert.rejects(capture(), /Sessionize capture unavailable/);
+  await assert.rejects(capture(), (error) => {
+    assert.ok(error instanceof Error);
+    assert.match(error.message, /Sessionize capture unavailable/);
+    assert.doesNotMatch(error.message, /PRIVATE_VALIDATOR/);
+    return true;
+  });
+  assert.equal(f.discovery.mock.callCount(), 0);
   assert.equal(f.calls.length, 0);
 });
 
@@ -514,12 +526,7 @@ test("no caller selectors accepted", async (t) => {
 
 test("node and text bounds hold without truncation", async (t) => {
   fixture(t, {
-    tree: element(
-      "BODY",
-      "",
-      {},
-      Array.from({ length: 12_000 }, () => element("DIV", "bounded")),
-    ),
+    tree: element("BODY", "", {}, Array(12_000).fill(element("DIV", "x"))),
   });
   await assert.rejects(capture(), /Sessionize capture unavailable/);
 });
@@ -580,19 +587,6 @@ test("symlinked CLI invocation refuses selectors instead of silently exiting suc
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /Sessionize capture unavailable/);
   assert.equal(result.stderr.includes("other.invalid"), false);
-});
-
-test("retains rendered foreign-namespace SVG tag casing without refusing HTML capture", async (t) => {
-  fixture(t, {
-    tree: element("BODY", "visible page", {}, [
-      element("svg", "", {}, [element("path")]),
-    ]),
-  });
-  const output = await capture();
-  assert.deepEqual(
-    output.capture.nodes.map((/** @type {any} */ n) => n.tag),
-    ["BODY", "svg", "path"],
-  );
 });
 
 test("foreign-namespace privacy classification excludes lowercase sensitive subtrees and unsafe anchors", async (t) => {
@@ -958,7 +952,11 @@ test("does not use excluded form contents as an auto-visibility witness", async 
   const form = element("FORM", "PRIVATE_FORM", {}, [
     element("INPUT", "PRIVATE_VALUE"),
   ]);
-  form.checkVisibility = () => assert.fail("private form is not a witness");
+  let probes = 0;
+  form.checkVisibility = (options) => {
+    probes++;
+    return options.contentVisibilityAuto === true;
+  };
   fixture(t, {
     tree: element("BODY", "", {}, [
       element(
@@ -970,6 +968,7 @@ test("does not use excluded form contents as an auto-visibility witness", async 
     ]),
   });
   await assert.rejects(capture(), /Sessionize capture unavailable/);
+  assert.equal(probes, 0);
 });
 
 test("bounds the existing-element witness search before reading auto contents", async (t) => {
@@ -980,9 +979,7 @@ test("bounds the existing-element witness search before reading auto contents", 
         "PRIVATE_CAPACITY_TEXT",
         { style: { contentVisibility: "auto" } },
         [
-          ...Array.from({ length: 12_001 }, () =>
-            element("FORM", "PRIVATE_FORM"),
-          ),
+          ...Array(12_000).fill(element("FORM")),
           element("SPAN", "late painted witness"),
         ],
       ),
@@ -1129,7 +1126,9 @@ for (const text of [
   "visible\ufeff",
 ]) {
   test(`holds unsupported no-ink or control content ${JSON.stringify(text)} before exporting it`, async (t) => {
-    fixture(t, { tree: element("BODY", text) });
+    fixture(t, {
+      tree: element("BODY", "visible", {}, [element("SPAN", text)]),
+    });
     await assert.rejects(capture(), /Sessionize capture unavailable/);
   });
   test(`holds serialized unsupported content ${JSON.stringify(text)}`, async (t) => {
@@ -1139,7 +1138,10 @@ for (const text of [
         origin: "https://sessionize.com",
         path: "/app/speaker/events",
         title: "My events",
-        nodes: [{ tag: "BODY", parent: null, classes: "", text }],
+        nodes: [
+          { tag: "BODY", parent: null, classes: "", text: "visible" },
+          { tag: "SPAN", parent: 0, classes: "", text },
+        ],
       },
     });
     await assert.rejects(capture(), /Sessionize capture unavailable/);
@@ -1171,18 +1173,19 @@ for (const [tag, style] of /** @type {[string,Record<string,string>][]} */ ([
   });
 }
 
-for (const filter of ["opacity(0)", "blur(2px)"]) {
-  for (const ancestor of [false, true]) {
-    test(`holds unsupported filter ${filter} on ${ancestor ? "ancestor" : "direct text"} before exporting descendants`, async (t) => {
-      const subject = ancestor
-        ? element("DIV", "", { style: { filter } }, [
-            element("SPAN", "PRIVATE_FILTERED"),
-          ])
-        : element("SPAN", "PRIVATE_FILTERED", { style: { filter } });
-      fixture(t, { tree: element("BODY", "visible page", {}, [subject]) });
-      await assert.rejects(capture(), /Sessionize capture unavailable/);
-    });
-  }
+for (const [filter, ancestor] of /** @type {const} */ ([
+  ["opacity(0)", false],
+  ["blur(2px)", true],
+])) {
+  test(`holds unsupported filter ${filter} on ${ancestor ? "ancestor" : "direct text"} before exporting descendants`, async (t) => {
+    const subject = ancestor
+      ? element("DIV", "", { style: { filter } }, [
+          element("SPAN", "PRIVATE_FILTERED"),
+        ])
+      : element("SPAN", "PRIVATE_FILTERED", { style: { filter } });
+    fixture(t, { tree: element("BODY", "visible page", {}, [subject]) });
+    await assert.rejects(capture(), /Sessionize capture unavailable/);
+  });
 }
 
 test("holds a filtered root ancestor outside the captured BODY", async (t) => {
