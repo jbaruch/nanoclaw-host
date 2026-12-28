@@ -405,14 +405,8 @@ if [[ "$ACTION" == close ]]; then
 fi
 
 # Bash on Linux can reuse a closed standard descriptor for the read-only script.
-if [ -e /dev/fd/2 ] && [ ! /dev/fd/2 -ef "$0" ]; then
-  [ -e /dev/fd/1 ] && [ ! /dev/fd/1 -ef "$0" ] || die "stdout is closed; reconnect stdout and rerun open"
-else
-  if [ -e /dev/fd/1 ] && [ ! /dev/fd/1 -ef "$0" ]; then
-    echo "onecli-web: stderr is closed; reconnect stderr and rerun open"
-  fi
-  exit 1
-fi
+[ -e /dev/fd/2 ] && [ ! /dev/fd/2 -ef "$0" ] || exit 1
+[ -e /dev/fd/1 ] && [ ! /dev/fd/1 -ef "$0" ] || die "stdout is closed; reconnect stdout and rerun open"
 
 # With 2>&1 a disconnected reader breaks progress, the URL and rollback diagnostics.
 # Let writes return errors so the EXIT trap can finish every cancellation.

@@ -489,8 +489,10 @@ for location in mini local; do
       stderr) "${launch[@]}" -c 'source "$1" open 2>&-' bash "$SCRIPT" > "$WORK/message" || RC=$? ;;
       both) "${launch[@]}" -c 'source "$1" open >&- 2>&-' bash "$SCRIPT" || RC=$? ;;
     esac
-    if [[ "$closed" != both ]]; then
-      contains "$location: closed $closed recovery" "$(cat "$WORK/message")" "reconnect $closed and rerun open"
+    if [[ "$closed" == stdout ]]; then
+      contains "$location: closed stdout recovery" "$(cat "$WORK/message")" "reconnect stdout and rerun open"
+    elif [[ "$closed" == stderr ]]; then
+      check "$location: closed stderr stdout bytes" "$(wc -c < "$WORK/message" | tr -d ' ')" 0
     fi
     check "$location: closed $closed exit" "$RC" 1
     check "$location: closed $closed leaves no forwards" "$(forwards)" ""
@@ -504,7 +506,7 @@ reset
 RC=0
 "${launch[@]}" -c '/bin/bash "$1" open 2>&-' bash "$SCRIPT" > "$WORK/stdout" || RC=$?
 check "closed stderr at launch: exit" "$RC" 1
-contains "closed stderr at launch: recovery" "$(cat "$WORK/stdout")" "reconnect stderr and rerun open"
+check "closed stderr at launch: stdout bytes" "$(wc -c < "$WORK/stdout" | tr -d ' ')" 0
 check "closed stderr at launch: no SSH calls" "$(cat "$STATE/ssh.log")" ""
 
 echo "open whose URL can't be written undoes its forwards"
