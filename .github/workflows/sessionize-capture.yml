@@ -18,5 +18,30 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run format:check
       - run: npm run typecheck
-      - run: npm test
-      - run: python3 tests/test_acr_release_intent.py
+      # Check ACR and Tessl CLI pins monthly against their releases.
+      - uses: tesslio/setup-tessl@25ec223fc0da33b41b8044ff5ab2b85235f4f91e # v2
+        with:
+          version: "0.131.0"
+      - name: Install ACR for the delivery test
+        run: GOBIN="$RUNNER_TEMP" go install github.com/jbaruch/agentic-context-registry/cmd/acr@v0.23.0
+      - name: Run Host tests in parallel
+        run: |
+          set -euo pipefail
+          export PATH="$RUNNER_TEMP:$PATH"
+          workers=$(node -p 'require("node:os").availableParallelism()')
+          node --test --test-concurrency="$workers" tests/*.test.mjs &
+          pids=("$!")
+          python3 tests/test_acr_release_intent.py &
+          pids+=("$!")
+          bash tests/test-register-ugos-project.sh &
+          pids+=("$!")
+          bash tests/test-onecli-web.sh &
+          pids+=("$!")
+          python3 tests/check-host-rule-delivery.py &
+          pids+=("$!")
+
+          status=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || status=$?
+          done
+          exit "$status"
