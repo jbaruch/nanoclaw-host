@@ -475,6 +475,24 @@ contains "the Mini's rollback failure comes through" "$ERR" "COULDN'T undo the M
 lacks "nothing claims the forwards were undone" "$ERR" "undid"
 contains "it points at close" "$ERR" "Run close: it removes whatever of this script's is left"
 
+echo "open rejects closed output descriptors before contacting the Mini"
+for fd in 1 2; do
+  reset
+  RC=0
+  # Pin macOS Bash 3.2 even when Homebrew Bash comes first on PATH.
+  launch=(env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl"
+    /bin/bash "$SCRIPT" open)
+  if [[ "$fd" == 1 ]]; then
+    "${launch[@]}" 1>&- 2> "$WORK/stderr" || RC=$?
+  else
+    "${launch[@]}" > "$WORK/stdout" 2>&- || RC=$?
+    check "closed stderr: no dashboard is advertised" "$(cat "$WORK/stdout")" ""
+  fi
+  check "closed fd $fd: exit" "$RC" 1
+  check "closed fd $fd: neither port is forwarded" "$(forwards)" ""
+  check "closed fd $fd: no SSH calls" "$(cat "$STATE/ssh.log")" ""
+done
+
 echo "open whose URL can't be written undoes its forwards"
 reset
 as_mini

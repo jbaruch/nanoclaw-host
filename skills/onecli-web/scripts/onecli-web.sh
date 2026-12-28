@@ -404,6 +404,10 @@ if [[ "$ACTION" == close ]]; then
   exit "$LOG_STATUS"
 fi
 
+# A closed stderr makes Bash skip rollback commands redirected to it.
+# Check both descriptors before creating forwards, without writing to either.
+: 3>&1 3>&2 || exit 1
+
 # With 2>&1 a disconnected reader breaks progress, the URL and rollback diagnostics.
 # Let writes return errors so the EXIT trap can finish every cancellation.
 trap '' PIPE
