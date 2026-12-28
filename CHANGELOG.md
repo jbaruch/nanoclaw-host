@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.103 — 2026-12-28
+
+- fix(host-contracts): verify one Navan Trips job against Admin schema 17 and bound private refusal warnings
+
 ## 0.6.102 — 2026-12-25
 
 - feat(host-contracts): allow the fixed read-only Navan Trips read for the Work Inboxes job, stated as intent (read trips and itineraries, switch views only, confirm the owner's account) rather than exact page text
