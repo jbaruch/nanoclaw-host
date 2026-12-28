@@ -255,8 +255,13 @@ The Fifty macOS CI lane grants no production access.
 1. Require explicit Host enablement. On every file IPC operation the Host
    verifies the unique registered Main group and configured folder against
    the actual source. Bind each job and private reply to the originating
-   owner request through Travel Policy. Reject forged roles, other lanes
-   and unbound job IDs before HTTP.
+   owner request. Reject forged roles, other lanes and unbound job IDs
+   before HTTP. The NanoClaw Host plugin owns the admission schema
+   (`src/host-plugins/fare-search/admissions.ts`) and writes private replies
+   (`src/host-plugins/fare-search/index.ts`). Travel Policy consumes those
+   replies under the **Main file IPC** contract in NanoClaw's
+   `docs/FARE-SEARCH.md`. Follow that contract for versions, correlation
+   and cleanup.
 2. Only the orchestrator may call `http://fare-search:8080` on
    `nanoclaw-fare-search`. Allow only health, structured search and leg
    selection, status, results and cancellation on fixed paths. Reject caller
