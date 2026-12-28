@@ -478,15 +478,23 @@ contains "it points at close" "$ERR" "Run close: it removes whatever of this scr
 echo "open whose URL can't be written undoes its forwards"
 reset
 as_mini
+# A launcher can reopen a missing fd 1. Keep it open but read-only.
 RC=0
 env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl" \
-  "$SCRIPT" open >&- 2> "$WORK/stderr" || RC=$?
+  "$SCRIPT" open 1</dev/null 2> "$WORK/stderr" || RC=$?
 check "on the Mini: exit" "$RC" 1
 check "no forward is left" "$(forwards)" ""
 reset
+# Wait for the reader to exit so the URL write always hits a broken pipe.
+mkfifo "$WORK/output"
+: < "$WORK/output" &
+reader=$!
+exec 3> "$WORK/output"
+wait "$reader"
 RC=0
 env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl" \
-  "$SCRIPT" open >&- 2> "$WORK/stderr" || RC=$?
+  "$SCRIPT" open >&3 2> "$WORK/stderr" || RC=$?
+exec 3>&-
 check "elsewhere: exit" "$RC" 1
 contains "it stops its tunnel" "$(cat "$STATE/ssh.log")" "-S $SOCK -O exit mini"
 contains "and closes on the Mini" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"

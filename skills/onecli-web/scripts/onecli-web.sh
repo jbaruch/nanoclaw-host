@@ -403,6 +403,9 @@ fi
 "${where}_open"
 verify || die "127.0.0.1 doesn't reach OneCLI on every port of $PORTS (web: /, API: /auth/get-session)"
 log "the web and its login API both answer"
-printf '{"url": "http://localhost:%d/", "where": "%s", "ports": %s, "created": %s}\n' \
-  "$WEB" "$where" "$(json_list "$PORTS")" "$(json_list "$CREATED")"
-OPEN_DONE=1 # only once the URL is written: a failed write undoes the forwards like any other failure
+# Keep SIGPIPE in the writer so the parent can roll back when the reader exits.
+(
+  printf '{"url": "http://localhost:%d/", "where": "%s", "ports": %s, "created": %s}\n' \
+    "$WEB" "$where" "$(json_list "$PORTS")" "$(json_list "$CREATED")"
+) || die "couldn't write the dashboard URL to stdout"
+OPEN_DONE=1
