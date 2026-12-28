@@ -485,6 +485,7 @@ for fd in 1 2; do
     /bin/bash -c)
   if [[ "$fd" == 1 ]]; then
     "${launch[@]}" "exec 1>&-; source \"\$1\" open" bash "$SCRIPT" 2> "$WORK/stderr" || RC=$?
+    contains "closed stdout: explain how to retry" "$(cat "$WORK/stderr")" "reconnect stdout and rerun open"
   else
     "${launch[@]}" "exec 2>&-; source \"\$1\" open" bash "$SCRIPT" > "$WORK/stdout" || RC=$?
     check "closed stderr: no dashboard is advertised" "$(cat "$WORK/stdout")" ""
