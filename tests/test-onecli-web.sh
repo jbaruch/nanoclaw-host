@@ -498,9 +498,11 @@ for location in mini local; do
   done
 done
 # Linux Bash can use a missing stderr for its script input at startup.
+# Close it on the Bash that opens the script. Ubuntu 26.04 env reopens a
+# closed fd 2 onto /dev/null before that Bash starts, so the guard would never see it.
 reset
 RC=0
-"${launch[@]}" "$SCRIPT" open 2>&- > "$WORK/stdout" || RC=$?
+"${launch[@]}" -c '/bin/bash "$1" open 2>&-' bash "$SCRIPT" > "$WORK/stdout" || RC=$?
 check "closed stderr at launch: exit" "$RC" 1
 contains "closed stderr at launch: recovery" "$(cat "$WORK/stdout")" "reconnect stderr and rerun open"
 check "closed stderr at launch: no SSH calls" "$(cat "$STATE/ssh.log")" ""
