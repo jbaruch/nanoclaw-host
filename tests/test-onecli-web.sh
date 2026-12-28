@@ -495,6 +495,8 @@ RC=0
 env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl" \
   "$SCRIPT" open >&3 2> "$WORK/stderr" || RC=$?
 check "elsewhere: exit" "$RC" 1
+contains "the URL error explains how to retry" "$(cat "$WORK/stderr")" "keep the stdout reader connected and rerun open"
+contains "rollback reports the tunnel removal" "$(cat "$WORK/stderr")" "undid this run's tunnel"
 contains "it stops its tunnel" "$(cat "$STATE/ssh.log")" "-S $SOCK -O exit mini"
 contains "and closes on the Mini" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
 check "no forward here" "$(forwards)" ""
@@ -515,6 +517,15 @@ for location in mini local; do
     contains "the Mini closes both ports" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
   fi
 done
+echo "a disconnected stderr fails open even when stdout works"
+reset
+RC=0
+env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl" \
+  "$SCRIPT" open > "$WORK/stdout" 2>&3 || RC=$?
+check "diagnostic failure: exit" "$RC" 1
+check "no dashboard is advertised" "$(cat "$WORK/stdout")" ""
+check "the tunnel is gone" "$(forwards)" ""
+contains "the Mini closes both ports after stderr fails" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
 exec 3>&-
 
 echo "settings that could reach a shell are refused"

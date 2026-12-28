@@ -58,11 +58,12 @@ die() {
   exit 1
 }
 
+# Defer a failed diagnostic until the forwards are accounted for. Keep trying
+# stderr on every rollback step, even when the previous write failed.
+LOG_STATUS=0
 log() {
-  # Once the diagnostic stream fails, further writes must not interrupt cleanup.
-  if ! echo "onecli-web: $*" >&2; then
-    exec 2>/dev/null
-  fi
+  # Bash 3.2 can flush a failed redirected echo to stdout after restoring fd 1.
+  (echo "onecli-web: $*") >&2 || LOG_STATUS=$?
 }
 
 [[ $# -eq 1 && ( "$1" == open || "$1" == close ) ]] || {
@@ -371,7 +372,7 @@ undo_failed_open() {
     [[ "$rc" -ne 0 ]] || rc=1
     if [[ "$TUNNEL_STARTED" -eq 1 ]]; then
       step=0
-      "$SSH" -S "$SOCKET" -O exit "$MINI" || step=$?
+      "$SSH" -S "$SOCKET" -O exit "$MINI" >&2 || step=$?
       if [[ "$step" -eq 0 ]]; then
         log "undid this run's tunnel"
       else
@@ -400,7 +401,7 @@ trap undo_failed_open EXIT
 if [[ "$ACTION" == close ]]; then
   "${where}_close"
   printf '{"removed": %s, "left": %s, "where": "%s"}\n' "$(json_list "$REMOVED")" "$(json_list "$LEFT")" "$where"
-  exit 0
+  exit "$LOG_STATUS"
 fi
 
 # With 2>&1 a disconnected reader breaks progress, the URL and rollback diagnostics.
@@ -409,6 +410,12 @@ trap '' PIPE
 "${where}_open"
 verify || die "127.0.0.1 doesn't reach OneCLI on every port of $PORTS (web: /, API: /auth/get-session)"
 log "the web and its login API both answer"
+if [[ "$LOG_STATUS" -ne 0 ]]; then
+  exit "$LOG_STATUS"
+fi
 printf '{"url": "http://localhost:%d/", "where": "%s", "ports": %s, "created": %s}\n' \
-  "$WEB" "$where" "$(json_list "$PORTS")" "$(json_list "$CREATED")" || die "couldn't write the dashboard URL to stdout"
+  "$WEB" "$where" "$(json_list "$PORTS")" "$(json_list "$CREATED")" || {
+    rc=$?
+    die "couldn't write the dashboard URL to stdout (exit $rc); keep the stdout reader connected and rerun open after rollback"
+  }
 OPEN_DONE=1
