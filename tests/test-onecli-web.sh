@@ -476,24 +476,34 @@ lacks "nothing claims the forwards were undone" "$ERR" "undid"
 contains "it points at close" "$ERR" "Run close: it removes whatever of this script's is left"
 
 echo "open rejects closed output descriptors before contacting the Mini"
-for fd in 1 2; do
-  reset
-  RC=0
-  # Close the descriptor inside /bin/bash (3.2 on macOS). A launcher can
-  # reopen a missing standard descriptor before the script starts.
-  launch=(env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl"
-    /bin/bash -c)
-  if [[ "$fd" == 1 ]]; then
-    "${launch[@]}" "exec 1>&-; source \"\$1\" open" bash "$SCRIPT" 2> "$WORK/stderr" || RC=$?
-    contains "closed stdout: explain how to retry" "$(cat "$WORK/stderr")" "reconnect stdout and rerun open"
-  else
-    "${launch[@]}" "exec 2>&-; source \"\$1\" open" bash "$SCRIPT" > "$WORK/stdout" || RC=$?
-    check "closed stderr: no dashboard is advertised" "$(cat "$WORK/stdout")" ""
-  fi
-  check "closed fd $fd: exit" "$RC" 1
-  check "closed fd $fd: neither port is forwarded" "$(forwards)" ""
-  check "closed fd $fd: no SSH calls" "$(cat "$STATE/ssh.log")" ""
+launch=(env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl"
+  /bin/bash)
+# Close inside Bash so a launcher cannot reopen the streams.
+for location in mini local; do
+  for closed in stdout stderr both; do
+    reset
+    if [[ "$location" == mini ]]; then as_mini; fi
+    RC=0
+    case "$closed" in
+      stdout) "${launch[@]}" -c 'source "$1" open >&-' bash "$SCRIPT" 2> "$WORK/message" || RC=$? ;;
+      stderr) "${launch[@]}" -c 'source "$1" open 2>&-' bash "$SCRIPT" > "$WORK/message" || RC=$? ;;
+      both) "${launch[@]}" -c 'source "$1" open >&- 2>&-' bash "$SCRIPT" || RC=$? ;;
+    esac
+    if [[ "$closed" != both ]]; then
+      contains "$location: closed $closed recovery" "$(cat "$WORK/message")" "reconnect $closed and rerun open"
+    fi
+    check "$location: closed $closed exit" "$RC" 1
+    check "$location: closed $closed leaves no forwards" "$(forwards)" ""
+    check "$location: closed $closed makes no SSH calls" "$(cat "$STATE/ssh.log")" ""
+  done
 done
+# Linux Bash can use a missing stderr for its script input at startup.
+reset
+RC=0
+"${launch[@]}" "$SCRIPT" open 2>&- > "$WORK/stdout" || RC=$?
+check "closed stderr at launch: exit" "$RC" 1
+contains "closed stderr at launch: recovery" "$(cat "$WORK/stdout")" "reconnect stderr and rerun open"
+check "closed stderr at launch: no SSH calls" "$(cat "$STATE/ssh.log")" ""
 
 echo "open whose URL can't be written undoes its forwards"
 reset
@@ -509,44 +519,44 @@ reset
 mkfifo "$WORK/output"
 : < "$WORK/output" &
 reader=$!
-exec 3> "$WORK/output"
-wait "$reader"
-RC=0
-env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl" \
-  "$SCRIPT" open >&3 2> "$WORK/stderr" || RC=$?
-check "elsewhere: exit" "$RC" 1
-contains "the URL error explains how to retry" "$(cat "$WORK/stderr")" "keep the stdout reader connected and rerun open"
-contains "rollback reports the tunnel removal" "$(cat "$WORK/stderr")" "undid this run's tunnel"
-contains "it stops its tunnel" "$(cat "$STATE/ssh.log")" "-S $SOCK -O exit mini"
-contains "and closes on the Mini" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
-check "no forward here" "$(forwards)" ""
-
-echo "a shared broken pipe cannot interrupt rollback"
-for location in mini local; do
-  reset
-  if [[ "$location" == mini ]]; then as_mini; fi
+{
+  wait "$reader"
   RC=0
   env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl" \
-    "$SCRIPT" open >&3 2>&1 || RC=$?
-  check "$location: exit with both streams broken" "$RC" 1
-  for port in 10254 10256; do
-    contains "$location: requested port $port" "$(cat "$STATE/ssh.log")" "-L 127.0.0.1:$port:"
+    "$SCRIPT" open >&3 2> "$WORK/stderr" || RC=$?
+  check "elsewhere: exit" "$RC" 1
+  contains "the URL error explains how to retry" "$(cat "$WORK/stderr")" "keep the stdout reader connected and rerun open"
+  contains "rollback reports the tunnel removal" "$(cat "$WORK/stderr")" "undid this run's tunnel"
+  contains "it stops its tunnel" "$(cat "$STATE/ssh.log")" "-S $SOCK -O exit mini"
+  contains "and closes on the Mini" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
+  check "no forward here" "$(forwards)" ""
+
+  echo "a shared broken pipe cannot interrupt rollback"
+  for location in mini local; do
+    reset
+    if [[ "$location" == mini ]]; then as_mini; fi
+    RC=0
+    env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl" \
+      "$SCRIPT" open >&3 2>&1 || RC=$?
+    check "$location: exit with both streams broken" "$RC" 1
+    for port in 10254 10256; do
+      contains "$location: requested port $port" "$(cat "$STATE/ssh.log")" "-L 127.0.0.1:$port:"
+    done
+    check "$location: neither port remains forwarded" "$(forwards)" ""
+    if [[ "$location" == local ]]; then
+      contains "the Mini closes both ports" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
+    fi
   done
-  check "$location: neither port remains forwarded" "$(forwards)" ""
-  if [[ "$location" == local ]]; then
-    contains "the Mini closes both ports" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
-  fi
-done
-echo "a disconnected stderr fails open even when stdout works"
-reset
-RC=0
-env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl" \
-  "$SCRIPT" open > "$WORK/stdout" 2>&3 || RC=$?
-check "diagnostic failure: exit" "$RC" 1
-check "no dashboard is advertised" "$(cat "$WORK/stdout")" ""
-check "the tunnel is gone" "$(forwards)" ""
-contains "the Mini closes both ports after stderr fails" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
-exec 3>&-
+  echo "a disconnected stderr fails open even when stdout works"
+  reset
+  RC=0
+  env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl" \
+    "$SCRIPT" open > "$WORK/stdout" 2>&3 || RC=$?
+  check "diagnostic failure: exit" "$RC" 1
+  check "no dashboard is advertised" "$(cat "$WORK/stdout")" ""
+  check "the tunnel is gone" "$(forwards)" ""
+  contains "the Mini closes both ports after stderr fails" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
+} 3> "$WORK/output"
 
 echo "settings that could reach a shell are refused"
 reset
