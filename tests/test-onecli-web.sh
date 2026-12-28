@@ -479,13 +479,14 @@ echo "open rejects closed output descriptors before contacting the Mini"
 for fd in 1 2; do
   reset
   RC=0
-  # Pin macOS Bash 3.2 even when Homebrew Bash comes first on PATH.
+  # Close the descriptor inside /bin/bash (3.2 on macOS). A launcher can
+  # reopen a missing standard descriptor before the script starts.
   launch=(env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl"
-    /bin/bash "$SCRIPT" open)
+    /bin/bash -c)
   if [[ "$fd" == 1 ]]; then
-    "${launch[@]}" 1>&- 2> "$WORK/stderr" || RC=$?
+    "${launch[@]}" "exec 1>&-; source \"\$1\" open" bash "$SCRIPT" 2> "$WORK/stderr" || RC=$?
   else
-    "${launch[@]}" > "$WORK/stdout" 2>&- || RC=$?
+    "${launch[@]}" "exec 2>&-; source \"\$1\" open" bash "$SCRIPT" > "$WORK/stdout" || RC=$?
     check "closed stderr: no dashboard is advertised" "$(cat "$WORK/stdout")" ""
   fi
   check "closed fd $fd: exit" "$RC" 1
