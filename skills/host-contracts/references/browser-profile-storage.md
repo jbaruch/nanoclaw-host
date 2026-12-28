@@ -246,6 +246,45 @@ oversized declared or streamed bodies, and an 11th fetch within one run;
 verify a fresh allowance in the next admitted run or attempt.
 Verify scratch isolation and cleanup on exit, cancel and Host start.
 
+## Anonymous fare search
+
+Narrow exception for anonymous Google Flights searches in `fare-search`.
+This service replaces the dedicated browser worker only for these searches.
+The Fifty macOS CI lane grants no production access.
+
+1. Require explicit Host enablement. On every file IPC operation the Host
+   verifies the unique registered Main group and configured folder against
+   the actual source. Bind each job and private reply to the originating
+   owner request through Travel Policy. Reject forged roles, other lanes
+   and unbound job IDs before HTTP.
+2. Only the orchestrator may call `http://fare-search:8080` on
+   `nanoclaw-fare-search`. Allow only health, structured search and leg
+   selection, status, results and cancellation on fixed paths. Reject caller
+   URLs, scripts, browser settings, unknown fields and redirects. Bypass
+   environment proxies on this hop. Never sign in, book or pay.
+3. Isolate anonymous Chromium from profiles, CDP, mounts, secrets, identity
+   and travel credits. Publish no port. Only the service and orchestrator
+   share the bridge. Deny access to host and guest control services,
+   including the credential proxy.
+4. Reserve measured capacity in worker admission. Refuse new sweeps on
+   stale or insufficient Mini memory evidence. Run one sweep at a time
+   with one three-hour deadline across batches. Respect throttling and stop
+   on block. On owner cancellation or expiry stop new batches and cancel
+   only the bound sweep. Verify termination before admitting more work. Report
+   partial coverage and uncertain outcomes privately. Never replay an
+   uncertain submission or fall back to a local browser.
+5. Before production enablement verify the installed contract and stage
+   the deployed route. Prove Main can search and cancel, other groups and
+   forged sources produce zero HTTP, agents cannot reach the service and
+   the service cannot reach private endpoints. Verify anonymous HTTPS to
+   Google and normal worker proxy access. Require an authorized live
+   multi-city walk with all legs, total, link and readiness. Repeat a
+   three-worker sweep through browser rotation with VM headroom and zero
+   OOM kills. On failure close admission, drain or cancel and detach the
+   service.
+
+Every other browser task retains its existing gates.
+
 ## Asynchronous browser workers
 
 New routes are unavailable until the producer is deployed and verified. At
@@ -605,8 +644,7 @@ Every other deployment uses its existing approved device and identity path.
 The owner approved this exception on 2026-12-23. The `jbaruch/mini-watcher`
 runner pool may start one-use GitHub Actions runners under the existing macOS
 account, for `mini-ci-macos` jobs of the private `jbaruch/fifty-tabs-of-fares`
-repository only. Fifty's library only runs on macOS, and Google Flights
-rejects its Linux browser.
+repository only.
 
 - Same-repository branches only. Never fork or `adopt/*` branches, never a
   public repository. The pool enforces this for every label.

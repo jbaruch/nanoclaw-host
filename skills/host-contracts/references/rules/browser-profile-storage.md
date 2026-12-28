@@ -1,13 +1,13 @@
 ---
 alwaysApply: false
-applyTo: "** — when handling any browser task, including delegation, worker admission, ownership or recovery, or when implementing, operating or using authenticated browser persistence, changing or testing the dedicated browser, its agent validator or private CDP relay, or directing or using the rack Mini Screen Sharing handoff"
+applyTo: "** — when handling any browser task, including fare search, delegation, worker admission, ownership or recovery, or when implementing, operating or using authenticated browser persistence, changing or testing the dedicated browser, its agent validator or private CDP relay, or directing or using the rack Mini Screen Sharing handoff"
 ---
 
 # Browser Profile Storage
 
 ## Required Read
 
-- Before changing, testing or using the dedicated browser, its authenticated profile, agent validator or relay, read `skills/host-contracts/references/browser-profile-storage.md` in full.
+- Before fare search or changing, testing or using the dedicated browser, its authenticated profile, agent validator or relay, read `skills/host-contracts/references/browser-profile-storage.md` in full.
 - Its full text and named sections bind as rule content. Missing or unreadable content stops the affected action until the plugin is repaired.
 - Read explicitly when triggered; never `@`-import the reference.
 
@@ -17,6 +17,7 @@ applyTo: "** — when handling any browser task, including delegation, worker ad
 - Until the verified worker cutover, scheduled Main keeps private CDP access to standing tabs. Except for voice clips covered by Main Slack voice-clip fetch, open notification links only through the Host page tool under the reference's Scheduled Main source read exception. The Host must enforce approved HTTPS origins and read-only paths before every navigation request, including redirects. No clicks, forms, scripts or sign-in.
 - Narrow exception for the Work Inboxes Slack read. Applies when a scheduled Port Work Inboxes occurrence runs the reviewed Admin `slack-read.js` program in its standing Slack tab. Preconditions are binding: read `skills/host-contracts/references/browser-profile-storage.md` Work Inboxes Slack read before relying on it. Every other site script or site API call stays refused.
 - Narrow exception for the Work Inboxes Navan Trips read. Applies when the dedicated Navan browser job admitted under the scheduled-task gate reads the Navan Trips list and itineraries. Preconditions are binding: read `skills/host-contracts/references/browser-profile-storage.md` Work Inboxes Navan Trips read before relying on it. It permits fixed read-only paths, switching trip views and pages as the only clicks, and an owner-account check by meaning. Stop and report when the page clearly is not Trips or the account is not the owner's. Every other Navan path and click stays refused.
+- Narrow exception for anonymous fare search. Only registered Main may delegate an owner-requested search to the isolated fare service. Preconditions are binding: read `skills/host-contracts/references/browser-profile-storage.md` Anonymous fare search before relying on it. Every other browser task keeps its existing admission rules.
 - Apply the Asynchronous browser workers section before delegation, worker admission, standing leases or recovery. At cutover Main delegates every browser task.
 - Fetch a Slack voice clip's bytes only under the reference's Main Slack voice-clip fetch exception.
 - Keep the native agent validator and main-only access checks on every consumer PR. Keep the Chromium smoke test until the reviewed Mini cutover.
