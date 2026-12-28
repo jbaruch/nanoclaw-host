@@ -59,7 +59,10 @@ die() {
 }
 
 log() {
-  echo "onecli-web: $*" >&2
+  # Once the diagnostic stream fails, further writes must not interrupt cleanup.
+  if ! echo "onecli-web: $*" >&2; then
+    exec 2>/dev/null
+  fi
 }
 
 [[ $# -eq 1 && ( "$1" == open || "$1" == close ) ]] || {
@@ -400,12 +403,12 @@ if [[ "$ACTION" == close ]]; then
   exit 0
 fi
 
+# With 2>&1 a disconnected reader breaks progress, the URL and rollback diagnostics.
+# Let writes return errors so the EXIT trap can finish every cancellation.
+trap '' PIPE
 "${where}_open"
 verify || die "127.0.0.1 doesn't reach OneCLI on every port of $PORTS (web: /, API: /auth/get-session)"
 log "the web and its login API both answer"
-# Keep SIGPIPE in the writer so the parent can roll back when the reader exits.
-(
-  printf '{"url": "http://localhost:%d/", "where": "%s", "ports": %s, "created": %s}\n' \
-    "$WEB" "$where" "$(json_list "$PORTS")" "$(json_list "$CREATED")"
-) || die "couldn't write the dashboard URL to stdout"
+printf '{"url": "http://localhost:%d/", "where": "%s", "ports": %s, "created": %s}\n' \
+  "$WEB" "$where" "$(json_list "$PORTS")" "$(json_list "$CREATED")" || die "couldn't write the dashboard URL to stdout"
 OPEN_DONE=1

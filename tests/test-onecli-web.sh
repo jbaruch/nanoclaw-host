@@ -494,11 +494,28 @@ wait "$reader"
 RC=0
 env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl" \
   "$SCRIPT" open >&3 2> "$WORK/stderr" || RC=$?
-exec 3>&-
 check "elsewhere: exit" "$RC" 1
 contains "it stops its tunnel" "$(cat "$STATE/ssh.log")" "-S $SOCK -O exit mini"
 contains "and closes on the Mini" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
 check "no forward here" "$(forwards)" ""
+
+echo "a shared broken pipe cannot interrupt rollback"
+for location in mini local; do
+  reset
+  if [[ "$location" == mini ]]; then as_mini; fi
+  RC=0
+  env HOME="$WORK/home" STATE="$STATE" SSH="$BIN/ssh" CURL="$BIN/curl" LSOF="$BIN/lsof" LIMACTL="$BIN/limactl" \
+    "$SCRIPT" open >&3 2>&1 || RC=$?
+  check "$location: exit with both streams broken" "$RC" 1
+  for port in 10254 10256; do
+    contains "$location: requested port $port" "$(cat "$STATE/ssh.log")" "-L 127.0.0.1:$port:"
+  done
+  check "$location: neither port remains forwarded" "$(forwards)" ""
+  if [[ "$location" == local ]]; then
+    contains "the Mini closes both ports" "$(tail -1 "$STATE/ssh.log")" "ONECLI_PORTS='10254 10256' bash -s -- close"
+  fi
+done
+exec 3>&-
 
 echo "settings that could reach a shell are refused"
 reset
