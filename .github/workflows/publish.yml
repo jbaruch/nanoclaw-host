@@ -50,7 +50,7 @@ jobs:
         with:
           repository: jbaruch/agentic-context-registry
           # On each Coding Policy publisher update, review and match its ACR source pin.
-          ref: 7ddd0254d2cb9a1e1a3c0558a7409f677e9d7ef4
+          ref: af24b8f911362621aa00851937dfc63ae9bfe370
           path: .test-dependencies/acr
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
