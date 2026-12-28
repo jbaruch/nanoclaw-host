@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.104 — 2026-12-28
+
+- test(host): run all Host suites in parallel and verify OneCLI rolls back port forwards when output fails (#242)
+
 ## 0.6.103 — 2026-12-28
 
 - fix(host-contracts): verify one Navan Trips job against Admin schema 17 and bound private refusal warnings
