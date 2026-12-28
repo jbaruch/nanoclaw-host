@@ -2,10 +2,10 @@
 
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import tempfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REFS = Path("skills/host-contracts/references")
@@ -75,13 +75,13 @@ with tempfile.TemporaryDirectory() as directory:
 
     pending = [(path.relative_to(ROOT), instructions)
                for path in sorted((ROOT / "rules").glob("*.md"))]
-    seen = set()
+    seen: dict[Path, str] = {}
     checked = 0
     while pending:
         authored, rendered = pending.pop()
         if authored in seen:
             continue
-        seen.add(authored)
+        seen[authored] = rendered
         text = (ROOT / authored).read_text()
         assert (package / authored).read_text() == text, authored
         for pointer in sorted(set(re.findall(r"`(skills/host-contracts/references/[\w./-]+\.md)`", text))):
@@ -92,5 +92,13 @@ with tempfile.TemporaryDirectory() as directory:
             assert path.is_file() and not path.is_symlink(), path
             pending.append((relative, path.read_text()))
             checked += 1
+    # A missing pointer silently prunes the whole subtree from the walk.
+    browser = Path("browser-profile-storage.md")
+    boundary = REFS / "rules" / browser
+    contract = REFS / browser
+    assert "Anonymous fare search" in (package / "rules" / browser).read_text()
+    assert f"`{native / 'rules' / browser}`" in instructions
+    assert f"`{native / browser}` Anonymous fare search" in seen[boundary]
+    assert "## Anonymous fare search" in seen[contract]
     assert checked, "No rule references were exercised"
     print(f"Verified {checked} Host rule references and on-demand nuke in both installed packages.")

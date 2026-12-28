@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.105 — 2026-12-28
+
+- feat(host-contracts): allow Main to delegate anonymous fare searches through the Host
+
 ## 0.6.104 — 2026-12-28
 
 - test(host): run all Host suites in parallel and verify OneCLI rolls back port forwards when output fails (#242)
