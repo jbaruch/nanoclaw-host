@@ -11,7 +11,13 @@ concurrency:
   queue: max
 
 jobs:
+  tests:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/sessionize-capture.yml
+
   publish:
+    needs: tests
     permissions:
       id-token: write
       contents: write
@@ -23,6 +29,7 @@ jobs:
       publish-mode: as-is
 
   acr:
+    needs: tests
     # The legacy Tessl channel must not gate ACR publication.
     # Only existing main-branch pushes can carry explicit release intent.
     if: >-
@@ -37,8 +44,6 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.sha }}
-      - name: Verify ACR release intent
-        run: python3 -m unittest discover -s tests -p test_acr_release_intent.py
       - name: Check for an explicit ACR version bump
         id: release
         env:
