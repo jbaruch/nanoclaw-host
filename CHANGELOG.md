@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.106 — 2026-12-29
+
+- fix(skills): clarify registration and plugin verification
+
 ## 0.6.105 — 2026-12-28
 
 - feat(host-contracts): allow Main to delegate anonymous fare searches through the Host

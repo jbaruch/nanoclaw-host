@@ -15,7 +15,7 @@ Runs the plugin-repo PR lifecycle on content in the agent's deployment staging a
 ./scripts/check-staging.sh
 ```
 
-Review each item before promoting. Proceed immediately to Step 2.
+If the check fails, report the diagnostic and stop. If staging is empty, finish here. Review each item before promoting. Proceed immediately to Step 2.
 
 ## Step 2 — Determine the target plugin
 
@@ -48,7 +48,7 @@ TILE_NAME=nanoclaw-trusted ./scripts/promote-from-host.sh --rules-only
 
 Inputs: `TILE_NAME` selects the plugin, the argument selects the scope (`all`, one skill by name, or `--rules-only`).
 
-Output: `PR opened: <url>` and `Branch: <name>` on stdout — capture both. A non-zero exit means no PR was opened; read the script's stderr for which validation refused.
+Output: `PR opened: <url>` and `Branch: <name>` on stdout — capture both. A non-zero exit means no PR was opened; report the stderr diagnostic and stop.
 
 Placement validation, duplicate detection, the skill-review pass, and branch naming are the script's own — see the header of `scripts/promote-to-tile-repo.sh` in `jbaruch/nanoclaw`, which `promote-from-host.sh` wraps. Opening the PR starts Codex policy and Claude quality review through the target repository's PR-event workflow.
 
@@ -77,23 +77,25 @@ Inside containers, the equivalent is the `push_staged_to_branch` MCP tool. Both 
 
 Plugin repos run `publish.yml` on push to `main`. The release skill checks PR-time CI and both review verdicts before merging, then confirms the registry publication.
 
-Proceed immediately to Step 5 once `release` reports the release confirmed.
+If `release` returns without publication confirmation, keep staging, report the blocker and stop. Otherwise proceed immediately to Step 5.
 
 ## Step 5 — Confirm installation
 
-For the host plugin, run `tessl update` locally and check the installed version. For container plugins, follow the supported host refresh or canonical deploy path. Confirm the exact version before proceeding. A queued refresh does not confirm installation.
+For the host plugin, run `tessl update` locally. For container plugins, use the supported host refresh or canonical deploy. Follow a queued refresh to completion. Check the installed version locally (host) or in the deployed orchestrator (container).
 
-Proceed to Step 6 after installation is confirmed.
+Unless the exact published version is confirmed, retain staging, report the blocker and stop. Otherwise proceed immediately to Step 6.
 
 ## Step 6 — Verify the installation context
 
-On the worker-safe refresh path, verify the target chat and slot spawned a new worker after refresh. If no fresh worker is available, record the handoff required by `rules/no-deferral.md`. The release owner continues observation. Keep staging and report the installed-copy check pending.
+For a local host update, compare the installed files and staging with the published files. Report the match or discrepancy and finish here. Retain staging because Step 7 requires a verified worker.
+
+After refresh or canonical deploy, verify a new worker spawned in the target chat and slot after installation. Without spawn proof, keep staging and report verification pending. For worker-safe refresh, follow the handoff in `rules/no-deferral.md`. The release owner continues observation until spawn is verified.
 
 Proceed to Step 7 only after the installation context is verified.
 
 ## Step 7 — Run verified staging cleanup
 
-Invoke `Skill(skill: "verify-tiles")` on the verified worker, using the version that requires a complete staged and installed skill match before deletion. If that version is unavailable, keep staging and report cleanup blocked. Never use a manual delete as a fallback.
+Invoke `Skill(skill: "verify-tiles")` on the verified worker, using the version that requires a complete staged and installed skill match before deletion. If verification is unavailable or fails, retain the affected drafts and report the blocker. Never use a manual delete as a fallback.
 
 Rule drafts are outside that skill's cleanup contract. Keep them unless the authorized release verifier has a supported cleanup operation that checks the recorded evidence. Report the exact drafts retained. Finish here.
 

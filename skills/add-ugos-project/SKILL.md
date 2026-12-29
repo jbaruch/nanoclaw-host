@@ -20,7 +20,7 @@ Confirm with the operator:
 
 The compose file MUST already be merged on `main` in `jbaruch/nanoclaw` before proceeding — UGOS Pro's INSERT in Step 3 reads the file's current bytes and stores them in the registration row.
 
-Proceed immediately to Step 2.
+If the merge is pending, stop until it lands. Otherwise proceed immediately to Step 2.
 
 ## Step 2 — Plumb the symlinks
 
@@ -44,7 +44,7 @@ The script printed an `ssh -t` command in its stderr block ending in `sudo pytho
 
 The helper aborts if a row already exists for the same project name; remove the stale row via `sudo sqlite3 /volume1/@appstore/com.ugreen.docker/db/docker_info_log.db "DELETE FROM compose WHERE name = '<project-name>';"` and re-run only if the operator confirms the prior registration is dead.
 
-Proceed immediately to Step 4.
+Without confirmation, leave the existing row intact and stop. On any other INSERT failure, report the error and stop. Only a successful INSERT proceeds immediately to Step 4.
 
 ## Step 4 — Start the project from UGOS Pro UI
 
@@ -52,7 +52,7 @@ Open UGOS Pro → Docker → Projects. The new project appears with `state = 1` 
 
 The container comes up against the in-repo compose file with `${VAR}` placeholders interpolated from `~/nanoclaw/.env` through the `.env` symlink chain. If the container exits with an env-related error, a missing non-secret variable belongs in `~/nanoclaw/.env`; a missing credential belongs in the OneCLI vault, never `.env` (`rules/host-conventions.md` Credentials live in the vault). Never paste literals into UGOS Pro's project env UI to "fix" either (see `rules/ugos-compose-projects.md`).
 
-Proceed immediately to Step 5.
+If startup fails, report the error and stop. Once running, proceed immediately to Step 5.
 
 ## Step 5 — Verify Stop+Start preserves the compose file
 
