@@ -37,7 +37,7 @@ Audit fires conditionally on artifact type. Skills get cadence + state-plane + i
 
 **Skill artifact — state-plane couplings** — grep `<SOURCE_PATH>` for `/workspace/state/` and `/workspace/group/`:
 - For every `/workspace/state/<other-skill>/` read: confirm the writer skill survives in a plugin loaded for the affected chats
-- For every `/workspace/state/<self>/` write: list readers across all installed plugins by searching for `/workspace/state/<self>/` in the serving plugin tree (the active ACR generation after cutover)
+- For every `/workspace/state/<self>/` write: list readers across all installed plugins by searching for `/workspace/state/<self>/` in the serving plugin trees. From the deployment checkout, search `tessl-workspace/.tessl/plugins/` (or the incumbent's legacy `.tessl/tiles/` tree) and active overrides under `tessl-workspace/.agents/worker-tiles/current/` before cutover. After cutover, search `tessl-workspace/.agents/worker-generations/current/tiles/`. Include any selected canary tree for the affected chats.
 - Schema-version sources: confirm `schema_version` field present per `coding-policy: stateful-artifacts`
 
 If any read points at a writer that won't be loaded for the affected chats, halt — `rules/overlay-tile-authoring.md` reader-without-writer clause forbids shipping.
@@ -110,7 +110,9 @@ Run in the deployment checkout verified under [Host Agent Conventions](../../rul
 ./scripts/deploy.sh
 ```
 
-Probes fire conditionally on artifact type and cadence presence per `rules/overlay-tile-authoring.md`.
+After refresh, verify a fresh worker in each affected target chat and slot. Compare the installed target artifact with the confirmed release and check that the source plugin no longer supplies it. Keep verification pending if the worker has not spawned or either check fails.
+
+Run the additional probes for the artifact type and cadence under `rules/overlay-tile-authoring.md`.
 
 **Cadence-declared skill artifact** — three probes, all required:
 - Target row materialises: `SELECT * FROM scheduled_tasks WHERE id LIKE 'cadence-registry::%::tessl__<skill-name>'` returns at least one row
@@ -119,7 +121,7 @@ Probes fire conditionally on artifact type and cadence presence per `rules/overl
 
 **User-driven skill artifact** (no `cadence:`/`script:` frontmatter) — no `scheduled_tasks` row exists for this skill class. Steps 4 and 6 require the coding-policy ACR publishing gate and, while publishing to Tessl, its existing lint and review gates. Verify by triggering the skill from the affected chat with its declared user intent and confirming it loads from the target plugin, not the source plugin.
 
-**Rule artifact** — use the same publishing checks in Steps 4 and 6. Agents load the rule on next session start.
+**Rule artifact** — use the same publishing checks in Steps 4 and 6.
 
 If any probe fails, fix in a follow-up PR on the appropriate plugin and re-verify. Do not declare done until all applicable probes pass.
 

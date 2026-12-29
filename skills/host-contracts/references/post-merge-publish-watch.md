@@ -5,7 +5,7 @@
 Merging a plugin-repo PR does not publish it. Registry publication is a separate gate.
 
 - Ship a plugin repo through `coding-policy` `Skill(skill: "release")`, invoked BEFORE the merge.
-- For a Tessl publication merged outside that skill, run `skills/release/capture-registry-baseline.sh` before the merge.
+- For every Tessl publication, including a merge outside the release skill, follow “Before the merge — Tessl registry baseline” in the installed coding-policy release skill’s `references/PUBLICATION.md`. Preserve the version or verified `unpublished` result for confirmation. A failed baseline stops the merge.
 - Never hand-roll a `gh run list` watch in place of the contract (`coding-policy: script-as-black-box`).
 - Pass `--repo` on every `gh` invocation (`nanoclaw-host: repo-chain`).
 - Watch the resolved publish run for the merged revision through successful completion. For ACR, verify the immutable release for that revision and retrieve the artifact at the bumped version under the coding-policy release contract.
@@ -30,4 +30,4 @@ On a non-zero exit from `skills/release/resolve-publish-run.sh`:
 - Fix the identifier.
 - Re-run the resolver.
 - Never read that exit as "nothing to publish".
-- Never proceed to the conjunction on it.
+- Resume publication and installed-copy checks only after resolving the run.
