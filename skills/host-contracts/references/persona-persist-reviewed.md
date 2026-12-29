@@ -86,8 +86,10 @@ status is a receipt.
 
 ## Verify and record
 
-For an explicit request to verify a pending PR, match any requested URL to
-the original Host receipt. After normal merge and deployment, use a fresh
+A native card check may verify its pending PR in the same owner turn. Scheduled
+brief-cleanup may verify it before reminders using only one unambiguous original
+handoff and its retained Host PR receipt. This grants no scheduled card lookup,
+approval, submission or replay. Match any requested URL to the original Host receipt. After normal merge and deployment, use a fresh
 Main agent and call `verify_global_persona` with the original
 `pullRequestUrl`, the entire receipt `files` map unchanged, including any
 unchanged basenames present in an older receipt, and `targets` listing the
