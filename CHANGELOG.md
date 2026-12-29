@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.107 — 2026-12-29
+
+- Report failed shipping checks and defer legacy deployment while workers are busy.
+
 ## 0.6.106 — 2026-12-29
 
 - fix(skills): clarify registration and plugin verification
