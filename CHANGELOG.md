@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.109 — 2026-12-29
+
+- Allow reviewed PR verification during scheduled cleanup and owner card checks.
+
 ## 0.6.108 — 2026-12-29
 
 - Authorize ACR release delivery to containers after the verified worker cutover.
