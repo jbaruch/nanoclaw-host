@@ -15,7 +15,6 @@ Work in the private `jbaruch/nanoclaw` checkout. Follow `rules/repo-chain.md` fo
 - Let Step 4's canonical `nanoclaw/scripts/deploy.sh` perform its bounded graceful drain.
 - If deploy defers, inspect the reported blocker and retry when safe.
 - Do not use `nuke` to make a routine deploy proceed.
-- For the first full deploy from a legacy orchestrator without the drain helper, follow the deployment checkout's `docs/OPERATIONS.md` and require an already idle worker inventory.
 - Read upstream release notes for breaking changes and identify the local tests required.
 
 Proceed immediately to Step 2.
@@ -38,7 +37,9 @@ Proceed immediately to Step 4 only after the private PR is merged. If shipping i
 
 ## Step 4 — Deploy the merged update
 
-Run in the deployment checkout verified under [Host Agent Conventions](../../rules/host-conventions.md).
+Use the deployment checkout verified under [Host Agent Conventions](../../rules/host-conventions.md). For the first full deploy from a legacy orchestrator without the drain helper, check the worker inventory as directed in the checkout’s `docs/OPERATIONS.md`. If the inventory is busy or cannot be verified idle, leave the workers running, report the blocker and finish here. Retry the deployment step once the inventory is confirmed idle.
+
+Run:
 
 ```bash
 ./scripts/deploy.sh

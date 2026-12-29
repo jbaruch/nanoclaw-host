@@ -15,7 +15,7 @@ Process steps in order. Do not skip ahead.
 - Confirm the change is committed on a branch off current `main` and tracked files are clean.
 - Follow `rules/repo-chain.md` for explicit GitHub targets and upstream contribution authorization.
 
-Proceed immediately to Step 2.
+If a check fails, report the failed check and finish here. Leave the checkout as found. Once all checks pass, proceed immediately to Step 2.
 
 ## Step 2 — Release the private change
 
