@@ -9,7 +9,7 @@ Process steps in order. Do not skip ahead.
 
 ## Step 1 — List pending changes
 
-Run the private NanoClaw checkout’s `scripts/check-staging.sh` from that checkout root. The script is supplied by that checkout, not this skill package.
+The script lives in the main checkout at `nanoclaw/scripts/check-staging.sh`. Run from that checkout root.
 
 ```bash
 ./scripts/check-staging.sh
