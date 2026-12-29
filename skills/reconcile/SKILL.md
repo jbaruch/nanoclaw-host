@@ -1,13 +1,13 @@
 ---
 name: reconcile
-description: Verify that all tessl plugins are in sync between git source, tessl registry, and the deployed orchestrator. Reports drift, unpublished content, untracked files, and version mismatches. Use when plugin state seems wrong, container behavior looks stale, you suspect out-of-sync plugins, or need to check plugin health before a release. Run after promoting skills or after any manual plugin edits. The script keeps its historical name, `./scripts/reconcile-tiles.sh`.
+description: Check NanoClaw plugin versions, content drift, pending drafts and workflow failures after promotion or manual edits, before releases or snapshots, or when a worker seems stale.
 ---
 
 # Reconcile Plugins
 
 Process steps in order. Do not skip ahead.
 
-Full reconciliation check across all three plugin locations: git source, the tessl registry, and the deployed orchestrator.
+Run from the main NanoClaw checkout. The script reports repository, registry and installed versions, content checks, staging and workflow status.
 
 ## Step 1 — Run the reconcile script
 
@@ -15,37 +15,24 @@ Full reconciliation check across all three plugin locations: git source, the tes
 ./scripts/reconcile-tiles.sh
 ```
 
-The filename keeps the historical `tiles` spelling — it is the real script name, not prose. There is no `reconcile-plugins.sh`.
+On exit `0`, report the scan and any pending work, then finish here. On abort or unexpected exit, report the sanitized diagnostic, ask the operator to check deployment access and stop. On a completed scan with exit `1`, proceed immediately to Step 2.
 
-It checks three things:
+## Step 2 — Resolve reported issues
 
-1. **Registry vs git** — diffs every rule and skill file between the registry-installed plugins and the git source baked into the orchestrator image
-2. **Untracked files** — stale files on the deployment host that aren't in git (leftover from manual copies)
-3. **Version alignment** — the local `.tessl-plugin/plugin.json` version against the version installed in the orchestrator
+- **MISMATCH** — Keep the installation and report the printed versions as unresolved. Ask the operator to verify the release and installation logs before repair.
+- **HASH-DRIFT** — Use the approved container refresh only with deployment authority and a verified registry build. Otherwise keep the installation and ask the operator to verify that build.
+- **Lookup or hash check failure** — Leave the plugin untouched. Report the sanitized diagnostic and ask the operator to check access and rerun the scan.
+- **Failed workflow** — Inspect the failed run and report the failing step and remedy.
 
-Exit `0` means all clean — finish here. Exit `1` means issues were found and printed to stdout; proceed immediately to Step 2.
+A failed lookup blocks every repair for that plugin. Keep pending drafts. Report unknown results and failed repairs as unresolved with the next operator action. If a repair succeeded, proceed immediately to Step 3. Otherwise finish here.
 
-## Step 2 — Apply the fix for each reported issue
-
-| Label | Meaning | Fix |
-|-------|---------|-----|
-| DRIFT | Registry and git have different content | Publish the plugin to push git changes into the registry |
-| GIT-ONLY | File in git but not in registry | Publish the plugin to register the missing file |
-| REGISTRY-ONLY | File in registry but not in git | Investigate — may be stale; remove from registry if confirmed orphaned |
-| MISMATCH | Version numbers don't match | Publish the plugin if git is ahead, or re-install if registry is ahead |
-| Untracked | Files on the deployment host not in git | Delete the untracked files from the deployment host |
-
-Any fix whose remedy is "publish the plugin" goes through `Skill(skill: "release")`, never a direct push — see `rules/tile-content-pipeline.md`.
-
-Proceed immediately to Step 3.
-
-## Step 3 — Re-run until clean
+## Step 3 — Verify repairs
 
 ```bash
 ./scripts/reconcile-tiles.sh
 ```
 
-Repeat Steps 2 and 3 until the script exits `0`. Finish here.
+Report the result. For any remaining issue or abort, include the sanitized diagnostic and next action. Keep unresolved installations intact. Finish here.
 
 ## When to run
 

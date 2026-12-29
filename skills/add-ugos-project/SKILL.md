@@ -13,14 +13,14 @@ Out of scope: editing an existing UGOS Pro project's env via UI (forbidden — s
 
 ## Step 1 — Confirm project name and in-repo dir
 
-Confirm with the operator:
+First read `skills/host-contracts/references/ugos-compose-projects.md` in full. If unavailable, ask the operator to restore the plugin and stop. Confirm with the operator:
 
 - `<project-name>` — lowercase-kebab basename UGOS Pro will display and Docker will use as the compose project name (e.g. `nanoclaw-litellm`)
-- `<in-repo-dir>` — path relative to `~/nanoclaw` on the NAS holding `docker-compose.yaml` (e.g. `container/litellm`, or `.` for the orchestrator whose compose lives at the repo root)
+- `<in-repo-dir>` — path relative to `~/nanoclaw` on the NAS holding `docker-compose.yaml` (e.g. `container/litellm`)
 
 The compose file MUST already be merged on `main` in `jbaruch/nanoclaw` before proceeding — UGOS Pro's INSERT in Step 3 reads the file's current bytes and stores them in the registration row.
 
-Proceed immediately to Step 2.
+Exclude the Mini orchestrator and its NAS rollback copy from NAS registration and startup. Before every link, registration or start, verify the approved consumer, exact reviewed revision on the NAS and explicit NAS runtime authority. If any prerequisite is unverified, name the missing evidence and stop. Otherwise proceed immediately to Step 2.
 
 ## Step 2 — Plumb the symlinks
 
@@ -34,7 +34,7 @@ See `skills/add-ugos-project/scripts/register-ugos-project.sh` — argument cont
 
 The script creates `/volume1/docker/<project-name>` (directory symlink) and `<in-repo-dir>/.env` (relative `.env` symlink; skipped when the in-repo dir is the repo root). It then emits the sudo INSERT command on stderr and a JSON summary on stdout.
 
-If the script exits non-zero, halt and surface stderr — do not run Step 3.
+On failure, report sanitized stderr, ask the operator to check the compose path and symlinks, and stop.
 
 Proceed immediately to Step 3.
 
@@ -42,9 +42,9 @@ Proceed immediately to Step 3.
 
 The script printed an `ssh -t` command in its stderr block ending in `sudo python3 /tmp/register-ugos-<project>.py …`. Copy and run it from the operator's terminal — `sudo` prompts interactively, which is why the script cannot run it itself.
 
-The helper aborts if a row already exists for the same project name; remove the stale row via `sudo sqlite3 /volume1/@appstore/com.ugreen.docker/db/docker_info_log.db "DELETE FROM compose WHERE name = '<project-name>';"` and re-run only if the operator confirms the prior registration is dead.
+On a duplicate, leave the row intact and report the conflict. Ask the operator to confirm the prior registration is obsolete before clearing it. Stop here. Restart at Step 1 after authorized cleanup.
 
-Proceed immediately to Step 4.
+On any other registration error, report the sanitized error, ask the operator to inspect the row and stop. Only a successful INSERT proceeds immediately to Step 4.
 
 ## Step 4 — Start the project from UGOS Pro UI
 
@@ -52,7 +52,7 @@ Open UGOS Pro → Docker → Projects. The new project appears with `state = 1` 
 
 The container comes up against the in-repo compose file with `${VAR}` placeholders interpolated from `~/nanoclaw/.env` through the `.env` symlink chain. If the container exits with an env-related error, a missing non-secret variable belongs in `~/nanoclaw/.env`; a missing credential belongs in the OneCLI vault, never `.env` (`rules/host-conventions.md` Credentials live in the vault). Never paste literals into UGOS Pro's project env UI to "fix" either (see `rules/ugos-compose-projects.md`).
 
-Proceed immediately to Step 5.
+If startup fails, report the sanitized error, direct the operator to the project logs and stop. Once running, proceed immediately to Step 5.
 
 ## Step 5 — Verify Stop+Start preserves the compose file
 

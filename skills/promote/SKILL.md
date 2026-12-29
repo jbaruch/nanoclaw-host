@@ -15,7 +15,7 @@ Runs the plugin-repo PR lifecycle on content in the agent's deployment staging a
 ./scripts/check-staging.sh
 ```
 
-Review each item before promoting. Proceed immediately to Step 2.
+On failure, report the sanitized diagnostic, ask the operator to check deployment access and stop. If staging is empty, finish here. Review each item before promoting. Proceed immediately to Step 2.
 
 ## Step 2 — Determine the target plugin
 
@@ -48,9 +48,9 @@ TILE_NAME=nanoclaw-trusted ./scripts/promote-from-host.sh --rules-only
 
 Inputs: `TILE_NAME` selects the plugin, the argument selects the scope (`all`, one skill by name, or `--rules-only`).
 
-Output: `PR opened: <url>` and `Branch: <name>` on stdout — capture both. A non-zero exit means no PR was opened; read the script's stderr for which validation refused.
+Output: `PR opened: <url>` and `Branch: <name>` on stdout — capture both. On nonzero exit or missing output, keep staging, report the sanitized diagnostic and ask the operator to check for an existing PR before retrying. Finish here on either error.
 
-Placement validation, duplicate detection, the skill-review pass, and branch naming are the script's own — see the header of `scripts/promote-to-tile-repo.sh` in `jbaruch/nanoclaw`, which `promote-from-host.sh` wraps. Opening the PR starts Codex policy and Claude quality review through the target repository's PR-event workflow.
+See `nanoclaw/scripts/promote-to-tile-repo.sh` for validation and branch naming. Opening the PR starts Codex policy and Claude quality review through the target repository's PR-event workflow.
 
 Proceed immediately to Step 4.
 
@@ -71,29 +71,31 @@ TILE_NAME=<plugin> ./scripts/push-staged-to-branch.sh \
   <local-staging-dir> <plugin> <branch> "<commit msg>" <skill|all|--rules-only>
 ```
 
-Inside containers, the equivalent is the `push_staged_to_branch` MCP tool. Both call `scripts/push-staged-to-branch.sh`. The push updates the open PR; its `synchronize` event starts both reviewers.
+Inside containers, the equivalent is the `push_staged_to_branch` MCP tool. Both use `nanoclaw/scripts/push-staged-to-branch.sh`. The push updates the open PR; its `synchronize` event starts both reviewers.
 
 **Never hand-roll the review watch.** `coding-policy: ci-safety` routes it through `skills/release/watch-pr-reviews.sh` alone — the gate fields it resolves, its poll interval, and its give-up budget live in that script's header.
 
 Plugin repos run `publish.yml` on push to `main`. The release skill checks PR-time CI and both review verdicts before merging, then confirms the registry publication.
 
-Proceed immediately to Step 5 once `release` reports the release confirmed.
+If `release` returns without publication confirmation, keep staging, report the blocker and ask the release owner to verify publication. Stop here. Otherwise proceed immediately to Step 5.
 
 ## Step 5 — Confirm installation
 
-For the host plugin, run `tessl update` locally and check the installed version. For container plugins, follow the supported host refresh or canonical deploy path. Confirm the exact version before proceeding. A queued refresh does not confirm installation.
+For the host plugin, run `tessl update` locally. For container plugins, use the supported host refresh or canonical deploy. Follow a queued refresh to completion. Check the installed version locally (host) or in the deployed orchestrator (container).
 
-Proceed to Step 6 after installation is confirmed.
+Unless the exact published version is confirmed, retain staging, report the blocker and ask the operator to check the installation log. Stop here. Otherwise proceed immediately to Step 6.
 
 ## Step 6 — Verify the installation context
 
-On the worker-safe refresh path, verify the target chat and slot spawned a new worker after refresh. If no fresh worker is available, record the handoff required by `rules/no-deferral.md`. The release owner continues observation. Keep staging and report the installed-copy check pending.
+For Host, compare local files and staging with the release. Keep staging for worker verification. Report the match or ask the release owner to investigate discrepancies. Finish here.
 
-Proceed to Step 7 only after the installation context is verified.
+After refresh or canonical deploy, verify a new worker in the target chat and slot after installation. If spawn evidence is missing, keep staging, report the pending check and hand off to the release owner under `rules/no-deferral.md` for worker-safe refresh. Finish here on handoff. Resume Step 6 with spawn proof.
+
+With spawn proof, proceed immediately to Step 7.
 
 ## Step 7 — Run verified staging cleanup
 
-Invoke `Skill(skill: "verify-tiles")` on the verified worker, using the version that requires a complete staged and installed skill match before deletion. If that version is unavailable, keep staging and report cleanup blocked. Never use a manual delete as a fallback.
+Invoke `Skill(skill: "verify-tiles")` on the verified worker, using the version that requires a complete staged and installed skill match before deletion. On failure or missing verification, keep drafts, ask the release owner to check the installed copy and finish here. Never use a manual delete as a fallback.
 
 Rule drafts are outside that skill's cleanup contract. Keep them unless the authorized release verifier has a supported cleanup operation that checks the recorded evidence. Report the exact drafts retained. Finish here.
 

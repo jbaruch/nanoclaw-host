@@ -20,7 +20,7 @@ fails, report why and finish here. Otherwise proceed to Step 2.
 
 ## Step 2 — Stop the group container
 
-Run the private NanoClaw checkout’s `scripts/nuke-container.sh` from that checkout root. The script is supplied by that checkout, not this skill package. Replace `<chat-jid>` with the exact JID from Step 1.
+The script lives in the main checkout at `nanoclaw/scripts/nuke-container.sh`. Replace `<chat-jid>` with the exact JID from Step 1. Run from that checkout root.
 
 ```bash
 ./scripts/nuke-container.sh '<chat-jid>'
