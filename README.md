@@ -12,9 +12,10 @@ and run this from the consumer project directory.
 acr install "github:jbaruch/nanoclaw-host@${HOST_RELEASE_TAG}" --agent claude-code --non-interactive
 ```
 
-The [staging and promotion workflow](skills/promote/SKILL.md) still uses the
-legacy Tessl publication and verification path. Use the Tessl install below
-only when ACR is unavailable. Move Host-side consumers to ACR when their
+Container promotion keeps Tessl in service until `jbaruch/nanoclaw#2136` is
+deployed and the installed ACR packages are verified in a fresh worker. After
+cutover, containers consume ACR releases only. For Host installation, use the
+Tessl command below only when ACR is unavailable. Move Host-side consumers to ACR when their
 project supports it.
 
 ```sh

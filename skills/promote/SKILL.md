@@ -81,7 +81,7 @@ If `release` returns without publication confirmation, keep staging, report the 
 
 ## Step 5 — Confirm installation
 
-For the host plugin, run `tessl update` locally. For container plugins, use the supported host refresh or canonical deploy. Follow a queued refresh to completion. Check the installed version locally (host) or in the deployed orchestrator (container).
+For the Host plugin, install the published ACR tag in the local consumer using the Host README. Use `tessl update` for a legacy Tessl consumer. For container plugins, use the supported host refresh or canonical deploy. Follow a queued refresh to completion. Check the installed version locally (host) or in the deployed orchestrator (container).
 
 Unless the exact published version is confirmed, retain staging, report the blocker and ask the operator to check the installation log. Stop here. Otherwise proceed immediately to Step 6.
 

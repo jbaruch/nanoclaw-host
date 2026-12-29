@@ -20,4 +20,4 @@ Two agents improve this system asynchronously: the container agent (AyeAye) and 
 ## Coordination via shared artifacts
 
 - Both agents publish changes through the same staging → promote → publish pipeline
-- The registry's `latestVersion` is the canonical "what's deployed" surface for both agents
+- Use registry versions to report publication. To report deployment, check the installed copy serving the target worker. After the ACR cutover, check the verified active generation and any selected tier canary.

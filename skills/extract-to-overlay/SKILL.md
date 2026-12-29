@@ -37,7 +37,7 @@ Audit fires conditionally on artifact type. Skills get cadence + state-plane + i
 
 **Skill artifact — state-plane couplings** — grep `<SOURCE_PATH>` for `/workspace/state/` and `/workspace/group/`:
 - For every `/workspace/state/<other-skill>/` read: confirm the writer skill survives in a plugin loaded for the affected chats
-- For every `/workspace/state/<self>/` write: list readers across all installed plugins via `rg "/workspace/state/<self>/" .tessl/plugins/`
+- For every `/workspace/state/<self>/` write: list readers across all installed plugins by searching for `/workspace/state/<self>/` in the serving plugin trees. From the deployment checkout, search `tessl-workspace/.tessl/plugins/` (or the incumbent's legacy `.tessl/tiles/` tree) and active overrides under `tessl-workspace/.agents/worker-tiles/current/` before cutover. After cutover, search `tessl-workspace/.agents/worker-generations/current/tiles/`. Include any selected canary tree for the affected chats.
 - Schema-version sources: confirm `schema_version` field present per `coding-policy: stateful-artifacts`
 
 If any read points at a writer that won't be loaded for the affected chats, halt — `rules/overlay-tile-authoring.md` reader-without-writer clause forbids shipping.
@@ -60,13 +60,13 @@ Worktree-isolate per `coding-policy: agent-worktree-isolation`. Two worktrees �
 
 In the source worktree (`jbaruch/nanoclaw-admin`):
 - `git rm` the skill directory (or rule file, or script set), preserving any sibling skills the audit did not include in the migration
-- Update `.tessl-plugin/plugin.json` — remove the entry under `skills:` (or `rules:`)
+- Remove the entry from `agent-plugin.yaml` and, while publishing through Tessl, from `.tessl-plugin/plugin.json`
 - Update `README.md` table — remove the row
 - Add a `CHANGELOG.md` entry — `Removed: <name> migrated to <TARGET_TILE>`. Never under an `## Unreleased` heading, which `coding-policy: context-artifacts` forbids; follow the repo's CHANGELOG Hygiene shape for whether the version heading is stamped or hand-written
 
 In the target worktree (`jbaruch/<TARGET_TILE>`):
 - Copy the artifacts preserving relative paths inside the new plugin
-- Update `.tessl-plugin/plugin.json` — add the entry
+- Add the entry to `agent-plugin.yaml` and, while publishing through Tessl, to `.tessl-plugin/plugin.json`
 - Update `README.md` table — add the row
 - Add a `CHANGELOG.md` entry — `Added: <name> migrated from nanoclaw-admin`. Same no-`## Unreleased` constraint as the source side
 
@@ -96,7 +96,7 @@ Proceed immediately to Step 6.
 
 ## Step 6 — Ship source plugin
 
-Invoke `Skill(skill: "release")` once for the source plugin (`jbaruch/nanoclaw-admin`). Same release lifecycle as Step 4. This PR removes the migrated entry from `.tessl-plugin/plugin.json`, the README table, and adds the CHANGELOG entry recording the migration.
+Invoke `Skill(skill: "release")` once for the source plugin (`jbaruch/nanoclaw-admin`). Same release lifecycle as Step 4. This PR removes the migrated entry from the publishing manifests and README table and records the migration in the changelog.
 
 The source plugin is shipped on the same signal — `Skill(skill: "release")` Step 7 reporting the release confirmed. Do not proceed to Step 7 of this skill before then.
 
@@ -110,16 +110,18 @@ Run in the deployment checkout verified under [Host Agent Conventions](../../rul
 ./scripts/deploy.sh
 ```
 
-Probes fire conditionally on artifact type and cadence presence per `rules/overlay-tile-authoring.md`.
+After refresh, verify a fresh worker in each affected target chat and slot. Compare the installed target artifact with the confirmed release and check that the source plugin no longer supplies it. Keep verification pending if the worker has not spawned or either check fails.
+
+Run the additional probes for the artifact type and cadence under `rules/overlay-tile-authoring.md`.
 
 **Cadence-declared skill artifact** — three probes, all required:
 - Target row materialises: `SELECT * FROM scheduled_tasks WHERE id LIKE 'cadence-registry::%::tessl__<skill-name>'` returns at least one row
 - Source row is gone: same query against the pre-migration skill name returns zero rows
 - Live handshake against every external MCP or API surface in the moved skill's data plane
 
-**User-driven skill artifact** (no `cadence:`/`script:` frontmatter) — no `scheduled_tasks` row exists for this skill class. Manifest integrity is enforced by `tessl plugin lint` at publish in Steps 4 and 6. Verify by triggering the skill from the affected chat with its declared user intent and confirming it loads from the target plugin, not the source plugin.
+**User-driven skill artifact** (no `cadence:`/`script:` frontmatter) — no `scheduled_tasks` row exists for this skill class. Steps 4 and 6 require the coding-policy ACR publishing gate and, while publishing to Tessl, its existing lint and review gates. Verify by triggering the skill from the affected chat with its declared user intent and confirming it loads from the target plugin, not the source plugin.
 
-**Rule artifact** — manifest integrity is enforced by `tessl plugin lint` at publish in Steps 4 and 6; no further probe. Agents load the rule on next session start.
+**Rule artifact** — use the same publishing checks in Steps 4 and 6.
 
 If any probe fails, fix in a follow-up PR on the appropriate plugin and re-verify. Do not declare done until all applicable probes pass.
 
