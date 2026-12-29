@@ -4,7 +4,7 @@ alwaysApply: true
 
 # Tile Content Pipeline
 
-Plugin content updates flow through the staging → promote pipeline so GHA handles review, lint, and publish.
+Plugin content updates flow through staging and promotion. Both promotion and local feature PRs require the Codex policy review, Claude quality review, passing CI and lint, and a version bump for publication. Publish container plugins through the coding-policy ACR publishing gate. Follow the registry transition in `skills/host-contracts/references/rules/host-conventions.md` and the publication checks in `skills/host-contracts/references/post-merge-publish-watch.md`.
 
 ## Direct edits from the runtime are forbidden
 

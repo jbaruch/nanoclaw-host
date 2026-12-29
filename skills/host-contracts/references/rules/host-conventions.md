@@ -34,7 +34,9 @@ Both rollback commands use `up -d --force-recreate --no-build --pull never --no-
 
 ## Registry is the delivery artifact
 
-Tessl registry plugins are what gets delivered to containers. Git is the source, not the delivery mechanism. Never skip publishing — always run the full promote pipeline.
+Deliver container plugins from versioned ACR releases. Git checkouts and staging supply source only. Always run the full promotion and publication pipeline.
+
+Publish and install this Host amendment before the container cutover in `jbaruch/nanoclaw#2136`. Keep Tessl publication and delivery available to the incumbent through deployment and verification. Reconcile the installed ACR generation against the published releases and verify the installed copy in a fresh target worker. Once both checks pass, retire Tessl as a container delivery and publishing channel. ACR is then the sole source for container plugin releases.
 
 ## Scripts use common.sh
 

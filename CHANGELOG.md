@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.108 — 2026-12-29
+
+- Authorize ACR release delivery to containers after the verified worker cutover.
+
 ## 0.6.107 — 2026-12-29
 
 - Report failed shipping checks and defer legacy deployment while workers are busy.

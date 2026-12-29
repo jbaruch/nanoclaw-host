@@ -12,4 +12,4 @@ alwaysApply: true
 
 ## Boundary
 
-- Use the coding-policy release skill before merge; publication is a separate gate. Resolve publish.yml by filename and never report an unresolved run as shipped.
+- Use the coding-policy release skill before merge. Confirm each publication against its registry. Resolve publish.yml by filename and never report an unresolved run as shipped.
