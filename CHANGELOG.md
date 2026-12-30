@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.110 — 2026-12-29
+
+- Refresh both Coding Policy publisher pins to v0.10.144.
+
 ## 0.6.109 — 2026-12-29
 
 - Allow reviewed PR verification during scheduled cleanup and owner card checks.
