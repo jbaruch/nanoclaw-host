@@ -21,8 +21,11 @@ jobs:
       - uses: tesslio/setup-tessl@25ec223fc0da33b41b8044ff5ab2b85235f4f91e # v2
         with:
           version: "0.131.0"
-      - name: Install ACR for the delivery test
-        run: GOBIN="$RUNNER_TEMP" go install github.com/jbaruch/agentic-context-registry/cmd/acr@v0.23.0
+      - name: Lint skills and install ACR for the delivery test
+        run: |
+          set -euo pipefail
+          GOBIN="$RUNNER_TEMP" go install github.com/jbaruch/agentic-context-registry/cmd/acr@v0.25.0
+          "$RUNNER_TEMP/acr" lint --root .
       - name: Run Host tests in parallel
         run: |
           set -euo pipefail
