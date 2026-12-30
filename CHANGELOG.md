@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.112 — 2026-12-29
+
+- Allow scheduled Main cleanup to read a finalized, owner-bound proposal PR receipt before verifying its merge.
+
 ## 0.6.111 — 2026-12-29
 
 - Define when Main’s scheduled Social pass may read an exact LinkedIn post or comment in its task tab.
