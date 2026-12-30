@@ -84,11 +84,29 @@ status is a receipt.
   pending. A refusal is not a proposal rejection. Reconcile the existing card
   and any PR before a new owner-requested attempt. Do not automatically retry.
 
+## Scheduled PR receipt read
+
+Before reminders, existing scheduled brief-cleanup in registered Main may
+recover a PR receipt for one unambiguous retained issuance with original IDs
+still pending for their original targets. Require the installed runner schema
+to advertise `nativeApproval: "resolvedReceipt"`. Send exactly that mode and
+the original `cardHandle` to `verify_global_persona`, once per eligible card
+in the pass. The Host reads the already-resolved, owner-bound callback using
+the same card and receipt checks as interactive readback. This mode only
+returns a finalized `pending` PR receipt. It cannot claim, expire or replay
+a card, including one past its deadline.
+
+Use only the direct successful single Host JSON result. Preserve its canonical
+URL and entire file map, and select only original pending IDs whose target
+blob matches the intended blob. Leave all other IDs pending. On any unavailable
+receipt or mixed-version surface, keep the handoff and continue. Never fall
+back to interactive readback, clear a card or submit during cleanup.
+
 ## Verify and record
 
 A native card check may verify its pending PR in the same owner turn. Scheduled
 brief-cleanup may verify it before reminders using only one unambiguous original
-handoff and its retained Host PR receipt. This grants no scheduled card lookup,
+handoff and its retained or freshly read Host PR receipt. This grants no
 approval, submission or replay. Match any requested URL to the original Host receipt. After normal merge and deployment, use a fresh
 Main agent and call `verify_global_persona` with the original
 `pullRequestUrl`, the entire receipt `files` map unchanged, including any
