@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.111 — 2026-12-29
+
+- Define when Main’s scheduled Social pass may read an exact LinkedIn post or comment in its task tab.
+
 ## 0.6.110 — 2026-12-29
 
 - Refresh both Coding Policy publisher pins to v0.10.144.
