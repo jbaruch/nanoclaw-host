@@ -27,8 +27,12 @@ jobs:
           GOBIN="$RUNNER_TEMP" go install github.com/jbaruch/agentic-context-registry/cmd/acr@v0.25.0
           "$RUNNER_TEMP/acr" lint --root .
       - name: Run Host tests in parallel
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          delivery_token=$GH_TOKEN
+          unset GH_TOKEN
           export PATH="$RUNNER_TEMP:$PATH"
           workers=$(node -p 'require("node:os").availableParallelism()')
           pids=()
@@ -42,7 +46,7 @@ jobs:
           start_suite python3 tests/test_acr_release_intent.py
           start_suite bash tests/test-register-ugos-project.sh
           start_suite bash tests/test-onecli-web.sh
-          start_suite python3 tests/check-host-rule-delivery.py
+          GH_TOKEN="$delivery_token" start_suite python3 tests/check-host-rule-delivery.py
 
           status=0
           for i in "${!pids[@]}"; do
