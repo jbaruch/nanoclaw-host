@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.113 — 2026-12-30
+
+- ci(publish): gate publication on ACR skill lint
+
 ## 0.6.112 — 2026-12-29
 
 - Allow scheduled Main cleanup to read a finalized, owner-bound proposal PR receipt before verifying its merge.
