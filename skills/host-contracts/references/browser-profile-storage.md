@@ -137,7 +137,8 @@ fail the read.
 
 Only the running, post-precheck Social cadence of registered Main may use
 this exception. Bind Social's registry task ID in the same ledger check as
-the scheduled occurrence. A session name or caller flag cannot admit it.
+the scheduled occurrence and verify the dispatched canonical Social skill
+invocation. An edited prompt, session name or caller flag cannot admit it.
 Use the existing signed page tool, occurrence claim, task-owned target,
 read limits, blank parking and cleanup. Check the existing LinkedIn access
 hold and item delivery history before opening the canonical handoff.
@@ -162,7 +163,8 @@ hold and item delivery history before opening the canonical handoff.
   text, a sibling, or a parent alone to settle a child. This exception
   permits no click, sign-in, website action, reader script or site API.
 
-Before enabling the exception, verify offline that the signed Social route
+Leave the Host setting `SOURCE_READ_SOCIAL_LINKEDIN` off until this reviewed
+contract is published and installed. Before enabling it, verify offline that the signed Social route
 reads both canonical forms, that another cadence cannot open either and
 that denied redirects receive zero requests. Apply Producer and rollout
 verification below to a naturally due handoff. Reuse the existing Social
