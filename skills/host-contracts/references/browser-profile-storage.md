@@ -133,6 +133,43 @@ Fail the read naming only the refused hostname. Never return the URL or page
 text on refusal. If interception is unavailable or lost, stop navigation and
 fail the read.
 
+### Exact LinkedIn handoffs in scheduled Social
+
+Only the running, post-precheck Social cadence of registered Main may use
+this exception. Bind Social's registry task ID in the same ledger check as
+the scheduled occurrence and verify the dispatched canonical Social skill
+invocation. An edited prompt, session name or caller flag cannot admit it.
+Use the existing signed page tool, occurrence claim, task-owned target,
+read limits, blank parking and cleanup. Check the existing LinkedIn access
+hold and item delivery history before opening the canonical handoff.
+
+- Admit only HTTPS GET to `www.linkedin.com` at
+  `/feed/update/urn:li:<kind>:<post>/`, where the kind is `activity`,
+  `ugcPost` or `share` and the post is 10–25 ASCII digits.
+- A child has exactly one query parameter, `commentUrn`. Admit only the
+  canonical URL-encoded form of `urn:li:comment:(<kind>:<parent>,<child>)`
+  emitted by Social. The parent has the same ID format as a post and the
+  child has 5–25 ASCII digits. In the same URN namespace the parent must
+  equal the post. Across namespaces LinkedIn may use different identifiers.
+  The rendered evidence must still establish the exact child on that post.
+- Pin the entire post and child selection before every document request
+  and at snapshot time. Refuse redirects to a different selection, including
+  a child link redirected to its parent. Keep every other Source navigation
+  restriction, including refusal of unknown origins, paths and parameters.
+- Use the existing rendered-text read. Verify the owner's personal account
+  and the intended post, and for a child verify the author and content of
+  that child in its parent thread. If the snapshot cannot establish these
+  facts, report incomplete and keep the item pending. Never use preview
+  text, a sibling, or a parent alone to settle a child. This exception
+  permits no click, sign-in, website action, reader script or site API.
+
+Leave the Host setting `SOURCE_READ_SOCIAL_LINKEDIN` off until this reviewed
+contract is published and installed. Before enabling it, verify offline that the signed Social route
+reads both canonical forms, that another cadence cannot open either and
+that denied redirects receive zero requests. Apply Producer and rollout
+verification below to a naturally due handoff. Reuse the existing Social
+delivery and filing receipts.
+
 ### Claim state
 
 Core owns one claim slot per task, `source-read-<digest>.json`, in the
