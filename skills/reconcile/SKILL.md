@@ -33,10 +33,3 @@ A failed lookup blocks every repair for that plugin. Keep pending drafts. Report
 ```
 
 Report the result. For any remaining issue or abort, include the sanitized diagnostic and next action. Keep unresolved installations intact. Finish here.
-
-## When to run
-
-- After every promote cycle
-- After manual plugin edits
-- When container behavior seems stale or wrong
-- Before creating a release or snapshot

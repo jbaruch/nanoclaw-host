@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.114 — 2026-12-30
+
+- Clarify the authorization check for NAS registration and remove repeated reconcile triggers.
+
 ## 0.6.113 — 2026-12-30
 
 - ci(publish): gate publication on ACR skill lint

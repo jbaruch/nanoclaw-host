@@ -20,7 +20,7 @@ First read `skills/host-contracts/references/ugos-compose-projects.md` in full. 
 
 The compose file MUST already be merged on `main` in `jbaruch/nanoclaw` before proceeding — UGOS Pro's INSERT in Step 3 reads the file's current bytes and stores them in the registration row.
 
-Exclude the Mini orchestrator and its NAS rollback copy from NAS registration and startup. Before every link, registration or start, verify the approved consumer, exact reviewed revision on the NAS and explicit NAS runtime authority. If any prerequisite is unverified, name the missing evidence and stop. Otherwise proceed immediately to Step 2.
+Exclude the Mini orchestrator and its NAS rollback copy from NAS registration and startup. Obtain the operator’s explicit NAS runtime authorization naming the consumer repository, project and reviewed commit. Before every link, registration or start, compare the NAS checkout’s origin and HEAD with that repository and commit and confirm the project matches the authorization. If any prerequisite is unverified, name the missing evidence and stop. Otherwise proceed immediately to Step 2.
 
 ## Step 2 — Plumb the symlinks
 
