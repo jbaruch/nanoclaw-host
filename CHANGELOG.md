@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.115 — 2026-12-30
+
+- Update the publishing tools to their current reviewed versions.
+
 ## 0.6.114 — 2026-12-30
 
 - Clarify the authorization check for NAS registration and remove repeated reconcile triggers.
