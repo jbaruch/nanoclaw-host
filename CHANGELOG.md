@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.116 — 2027-01-01
+
+- Document the skill declaration that limits scheduled work to registered Main.
+
 ## 0.6.115 — 2026-12-30
 
 - Update the publishing tools to their current reviewed versions.

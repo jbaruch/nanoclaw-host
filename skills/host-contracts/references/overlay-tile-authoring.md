@@ -12,7 +12,8 @@ Per-chat overlay tiles layer on the trust-tier baseline via `containerConfig.add
 
 ## One cadence per SKILL.md
 
-- Each `SKILL.md` materialises exactly one `scheduled_tasks` row from the registry
+- Each cadence declaration materialises one `scheduled_tasks` row per eligible chat loading the skill.
+- Declare `cadence_scope: main` alongside `cadence` when scheduled work requires registered Main's identity or data. Omit the field for per-chat work. Scope applies to scheduling only.
 - Second cadence axis = second skill directory
 - A docstring claim of "runs daily at 04:00" without a frontmatter entry does NOT qualify as scheduled
 
