@@ -3,7 +3,7 @@
 ## Authority
 
 - `jbaruch/nanoclaw` owns the fixed-account channel, host control and private pairing delivery.
-- Keep Baileys credentials and Signal keys in host-private storage outside agent mounts and backups.
+- Keep Baileys credentials and Signal keys in host-private storage outside agent mounts and repositories. Only the owner-approved host state dump may copy them, and only to owner-only storage.
 - Reuse configured account and phone; accept no caller-supplied account, path, command or delivery target.
 
 ## Owner Control
