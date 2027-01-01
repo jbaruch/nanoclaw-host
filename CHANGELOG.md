@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.117 — 2027-01-01
+
+- Shorten the nuke skill and state how to read and report its result.
+
 ## 0.6.116 — 2027-01-01
 
 - Document the skill declaration that limits scheduled work to registered Main.
