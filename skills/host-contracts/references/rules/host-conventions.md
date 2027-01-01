@@ -81,4 +81,11 @@ All scripts in `scripts/` source the consumer's checked-out `scripts/common.sh` 
 - Preconditions are binding: read `skills/host-contracts/references/browser-profile-storage.md` before enabling authenticated persistence.
 - Narrow exception for native identity/ACME state of the private Tailscale noVNC viewer.
 - Preconditions are binding: read `skills/host-contracts/references/browser-tailnet-viewer.md` before relying on it.
+- Narrow exception for the WhatsApp channel's Baileys credentials, which Baileys must read from files, and for the owner-approved host state dump.
+- Applies only to the channel's host-private auth directory and to that dump, which copies it with the vault state needed to restore the host
+- Preconditions (all required):
+  1. The owner approved the dump and its contents
+  2. The auth directory, the dump and its destination are readable by the owner only
+  3. Neither is committed to a repository or mounted into an agent container
+  4. Nothing prints their contents
 - Every other credential lives in the vault
