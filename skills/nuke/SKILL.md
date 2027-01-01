@@ -1,6 +1,6 @@
 ---
 name: nuke
-description: Kill a running agent container on the deployment host by Telegram group JID. The orchestrator respawns a fresh container on the next message. Does NOT delete registration or group folder. Use when a container is stuck, hung, frozen, stale or needs a fresh start, or when asked to nuke, kill, stop or restart a group's agent.
+description: Stop a stuck agent container on the deployment host by its chat's Telegram JID, so the orchestrator starts a fresh one on the next message. Keeps the chat's registration, folder and checkpoints. Use when a container is stuck, hung, stale or needs a fresh start, or when asked to nuke, stop or restart a container.
 ---
 
 # Nuke Container
