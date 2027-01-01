@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.118 — 2027-01-01
+
+- Describe the nuke skill as restarting a container.
+
 ## 0.6.117 — 2027-01-01
 
 - Shorten the nuke skill and state how to read and report its result.
