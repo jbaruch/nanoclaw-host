@@ -2,7 +2,7 @@
 
 ## 0.6.119 — 2027-01-01
 
-- Allow the owner-approved host state dump to include WhatsApp credentials.
+- Allow the owner-approved host state dump to include WhatsApp credentials, and record both as exceptions to the vault rule.
 
 ## 0.6.118 — 2027-01-01
 
